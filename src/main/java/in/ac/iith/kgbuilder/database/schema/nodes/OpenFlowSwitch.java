@@ -1,6 +1,7 @@
 package in.ac.iith.kgbuilder.database.schema.nodes;
 
-import java.util.Set;
+import java.util.HashSet;
+import java.util.Objects;
 
 import org.springframework.data.neo4j.core.schema.Id;
 import org.springframework.data.neo4j.core.schema.Node;
@@ -11,19 +12,33 @@ import org.springframework.data.neo4j.core.schema.Relationship.Direction;
 public class OpenFlowSwitch {
 
 	@Id
-	private Long datapathID;
+	private Long nodeID;
 
-	// For custom relations refer here:
-	// https://community.neo4j.com/t/spring-data-neo4j-implement-relationship-entity-with-relationshipproperties-and-targetnode/38429/2?u=gerrit.meier
 	// For Ordered Relations refer here:
 	// https://neo4j.com/docs/ogm-manual/current/reference/#_ordering
-	@Relationship(type = "HAS_FLOW_TABLE", direction = Direction.OUTGOING)
-	private Set<FlowTable> flowTables;
-
-	// TODO: implement equals() and hashcode() methods
+	@Relationship(type = "HasFlowTable", direction = Direction.OUTGOING)
+	private HashSet<FlowTable> flowTables = new HashSet<>();
 
 	public OpenFlowSwitch(Long datapathID) {
-		this.datapathID = datapathID;
+		this.nodeID = datapathID;
+	}
+
+	public void addFlowTable(FlowTable table) {
+		this.flowTables.add(table);
+	}
+
+	@Override
+	public boolean equals(Object object) {
+		if (!(object instanceof OpenFlowSwitch)) {
+			return false;
+		}
+		OpenFlowSwitch openFlowSwitch = (OpenFlowSwitch) object;
+		return this.nodeID == openFlowSwitch.nodeID;
+	}
+
+	@Override
+	public int hashCode() {
+		return Objects.hashCode(this.nodeID);
 	}
 
 }

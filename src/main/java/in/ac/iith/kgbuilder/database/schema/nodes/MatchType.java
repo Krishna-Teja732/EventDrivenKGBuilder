@@ -1,0 +1,36 @@
+package in.ac.iith.kgbuilder.database.schema.nodes;
+
+import java.util.Objects;
+
+import org.springframework.data.annotation.Id;
+import org.springframework.data.neo4j.core.schema.Node;
+
+@Node
+public class MatchType {
+
+	@Id
+	private String nodeID;
+
+	private String matchField;
+
+	private String matchValue;
+
+	public MatchType(String matchField, String matchValue) {
+		this.nodeID = matchField + ":" + matchValue;
+		this.matchField = matchField;
+		this.matchValue = matchValue;
+	}
+
+	@Override
+	public boolean equals(Object obj) {
+		if (!(obj instanceof MatchType)) {
+			return false;
+		}
+		return ((MatchType) obj).nodeID.equals(this.nodeID);
+	}
+
+	@Override
+	public int hashCode() {
+		return Objects.hashCode(this.nodeID);
+	}
+}
