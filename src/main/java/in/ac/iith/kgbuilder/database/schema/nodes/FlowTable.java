@@ -3,7 +3,6 @@ package in.ac.iith.kgbuilder.database.schema.nodes;
 import java.util.HashSet;
 import java.util.Objects;
 
-import org.springframework.data.neo4j.core.schema.GeneratedValue;
 import org.springframework.data.neo4j.core.schema.Id;
 import org.springframework.data.neo4j.core.schema.Node;
 import org.springframework.data.neo4j.core.schema.Relationship;
@@ -24,10 +23,10 @@ public class FlowTable {
 	@Relationship(type = "HasFlowRule", direction = Direction.OUTGOING)
 	private HashSet<HasFlowRule> hasFlowRules = new HashSet<>();
 
-	public FlowTable(Long tableID, Long dataPathID) {
+	public FlowTable(Long tableID, Long datapathID) {
 		this.tableID = tableID;
-		this.datapathID = dataPathID;
-		this.nodeID = dataPathID + ":" + tableID;
+		this.datapathID = datapathID;
+		this.nodeID = tableID + ":" + datapathID;
 	}
 
 	public boolean addFlowRule(int priority, FlowRule flowRule) {

@@ -22,10 +22,10 @@ public class FlowRule {
 	@Relationship(type = "HasAction", direction = Direction.OUTGOING)
 	private FlowAction flowAction;
 
-	public FlowRule(FlowMatch match, FlowAction action) {
+	public FlowRule(FlowMatch flowMatch, FlowAction flowAction) {
 		this.nodeID = Objects.hash(flowMatch, flowAction);
-		this.flowMatch = match;
-		this.flowAction = action;
+		this.flowMatch = flowMatch;
+		this.flowAction = flowAction;
 	}
 
 	public FlowMatch getFlowMatch() {

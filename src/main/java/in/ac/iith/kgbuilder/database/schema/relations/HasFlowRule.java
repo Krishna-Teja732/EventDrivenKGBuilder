@@ -14,15 +14,14 @@ public class HasFlowRule {
 	@RelationshipId
 	private Long id;
 
-	private String relationID;
-
 	private int priority;
 
 	@TargetNode
 	private FlowRule flowRule;
 
 	public HasFlowRule(int priority, FlowRule flowRule) {
-		this.relationID = flowRule.getFlowMatch().getNodeID() + ":" + priority;
+		// this.id = (long) Objects.hashCode(flowRule.getFlowMatch().getNodeID() + ":" +
+		// priority);
 		this.priority = priority;
 		this.flowRule = flowRule;
 	}
@@ -40,11 +39,11 @@ public class HasFlowRule {
 		if (!(obj instanceof HasFlowRule)) {
 			return false;
 		}
-		return ((HasFlowRule) obj).relationID.equals(this.relationID);
+		return ((HasFlowRule) obj).id.equals(this.id);
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hashCode(this.relationID);
+		return Objects.hashCode(this.id);
 	}
 }

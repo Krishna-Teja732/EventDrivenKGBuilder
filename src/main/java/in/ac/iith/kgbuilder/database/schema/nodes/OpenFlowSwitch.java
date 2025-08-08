@@ -12,7 +12,7 @@ import org.springframework.data.neo4j.core.schema.Relationship.Direction;
 public class OpenFlowSwitch {
 
 	@Id
-	private Long nodeID;
+	private Long datapathID;
 
 	// For Ordered Relations refer here:
 	// https://neo4j.com/docs/ogm-manual/current/reference/#_ordering
@@ -20,7 +20,7 @@ public class OpenFlowSwitch {
 	private HashSet<FlowTable> flowTables = new HashSet<>();
 
 	public OpenFlowSwitch(Long datapathID) {
-		this.nodeID = datapathID;
+		this.datapathID = datapathID;
 	}
 
 	public void addFlowTable(FlowTable table) {
@@ -33,12 +33,12 @@ public class OpenFlowSwitch {
 			return false;
 		}
 		OpenFlowSwitch openFlowSwitch = (OpenFlowSwitch) object;
-		return this.nodeID == openFlowSwitch.nodeID;
+		return this.datapathID == openFlowSwitch.datapathID;
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hashCode(this.nodeID);
+		return Objects.hashCode(this.datapathID);
 	}
 
 }

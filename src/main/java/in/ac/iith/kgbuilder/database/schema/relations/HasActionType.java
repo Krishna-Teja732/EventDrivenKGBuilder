@@ -14,15 +14,13 @@ public class HasActionType {
 	@RelationshipId
 	private Long id;
 
-	private String relationID;
-
 	private int order;
 
 	@TargetNode
 	private ActionType actionType;
 
 	public HasActionType(int order, ActionType actionType) {
-		this.relationID = actionType.getNodeID() + ":" + order;
+		// this.id = (long) Objects.hashCode(actionType.getNodeID() + ":" + order);
 		this.actionType = actionType;
 		this.order = order;
 	}
@@ -32,12 +30,12 @@ public class HasActionType {
 		if (!(obj instanceof HasActionType)) {
 			return false;
 		}
-		return ((HasActionType) obj).relationID.equals(this.relationID);
+		return ((HasActionType) obj).id.equals(this.id);
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hashCode(this.relationID);
+		return Objects.hashCode(this.id);
 	}
 
 	@Override
