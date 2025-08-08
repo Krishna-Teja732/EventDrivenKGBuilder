@@ -24,16 +24,16 @@ public class FlowRule {
 
 	public FlowRule(FlowMatch match, FlowAction action) {
 		this.nodeID = Objects.hash(flowMatch, flowAction);
-		this.flowMatch = flowMatch;
-		this.flowAction = flowAction;
+		this.flowMatch = match;
+		this.flowAction = action;
 	}
 
 	public FlowMatch getFlowMatch() {
-		return flowMatch;
+		return this.flowMatch;
 	}
 
 	public FlowAction getFlowAction() {
-		return flowAction;
+		return this.flowAction;
 	}
 
 	@Override
@@ -47,5 +47,10 @@ public class FlowRule {
 	@Override
 	public int hashCode() {
 		return Objects.hashCode(nodeID);
+	}
+
+	@Override
+	public String toString() {
+		return String.format("FlowRule[%s, %s]", flowMatch, flowAction);
 	}
 }

@@ -1,6 +1,6 @@
 package in.ac.iith.kgbuilder.database.schema.nodes;
 
-import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.Objects;
 
 import org.springframework.data.neo4j.core.schema.Id;
@@ -18,10 +18,10 @@ public class FlowAction {
 	@Id
 	private int nodeID;
 
-	@Relationship(type = "HasActionActionType", direction = Direction.OUTGOING)
-	private HashSet<HasActionType> hasActionTypes;
+	@Relationship(type = "HasActionType", direction = Direction.OUTGOING)
+	private ArrayList<HasActionType> hasActionTypes;
 
-	public FlowAction(HashSet<HasActionType> hasActionTypes) {
+	public FlowAction(ArrayList<HasActionType> hasActionTypes) {
 		this.nodeID = hasActionTypes.hashCode();
 		this.hasActionTypes = hasActionTypes;
 	}
@@ -41,5 +41,10 @@ public class FlowAction {
 	@Override
 	public int hashCode() {
 		return Objects.hashCode(this.hasActionTypes);
+	}
+
+	@Override
+	public String toString() {
+		return String.format("FlowAction[%s]", hasActionTypes.toString());
 	}
 }

@@ -1,10 +1,11 @@
 package in.ac.iith.kgbuilder.api;
 
-import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.Optional;
-import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.ListIterator;
 import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.Optional;
+import java.util.NoSuchElementException;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
@@ -14,46 +15,85 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.neo4j.core.Neo4jOperations;
 
 import in.ac.iith.kgbuilder.database.schema.nodes.FlowMatch;
 import in.ac.iith.kgbuilder.database.schema.nodes.FlowRule;
 import in.ac.iith.kgbuilder.database.schema.nodes.FlowTable;
+import in.ac.iith.kgbuilder.database.schema.nodes.MatchType;
+import in.ac.iith.kgbuilder.database.schema.nodes.ActionType;
+import in.ac.iith.kgbuilder.database.schema.nodes.FlowAction;
 import in.ac.iith.kgbuilder.database.schema.nodes.OpenFlowSwitch;
-import in.ac.iith.kgbuilder.database.repositories.OpenFlowSwitchRepository;
-import in.ac.iith.kgbuilder.api.dto.FlowRuleDTO;
+import in.ac.iith.kgbuilder.database.schema.relations.HasActionType;
+import in.ac.iith.kgbuilder.database.schema.relations.HasFlowRule;
+
+import in.ac.iith.kgbuilder.api.dto.flowrule.FlowRuleDTO;
+import in.ac.iith.kgbuilder.api.dto.flowrule.OFPInstructions;
+import in.ac.iith.kgbuilder.api.dto.flowrule.OFPInstructionActions;
+import in.ac.iith.kgbuilder.api.dto.flowrule.OFPAction;
+import in.ac.iith.kgbuilder.api.dto.flowrule.OFPActionOutput;
 
 @RestController
 @RequestMapping("/ryu/openflow13")
 public class CustomRestController {
-	private final OpenFlowSwitchRepository switchRepository;
+	@Autowired
+	private Neo4jOperations neo4jOperations;
 
-	public CustomRestController(OpenFlowSwitchRepository switchRepository) {
-		this.switchRepository = switchRepository;
+	@GetMapping("/{datapathID}")
+	private ResponseEntity getSwitch(@PathVariable Long datapathID) {
+		Optional<OpenFlowSwitch> result = this.neo4jOperations.findById(datapathID, OpenFlowSwitch.class);
+		if (result.isEmpty()) {
+			return ResponseEntity.notFound().build();
+		}
+		return ResponseEntity.ok().build();
 	}
 
 	@PostMapping("/{datapathID}")
 	private ResponseEntity createSwitch(@PathVariable Long datapathID) {
 		OpenFlowSwitch openFlowSwitch = new OpenFlowSwitch(datapathID);
-		openFlowSwitch = this.switchRepository.save(openFlowSwitch);
+		openFlowSwitch = this.neo4jOperations.saveAs(openFlowSwitch, OpenFlowSwitch.class);
 		return ResponseEntity.ok().build();
 	}
 
 	@DeleteMapping("/{datapathID}")
 	private ResponseEntity deleteSwitch(@PathVariable Long datapathID) {
-		this.switchRepository.deleteById(datapathID);
+		this.neo4jOperations.deleteById(datapathID, OpenFlowSwitch.class);
 		return ResponseEntity.ok().build();
 	}
 
 	@PostMapping("/{datapathID}/{tableID}/flowrule")
 	private ResponseEntity createFlowRule(@PathVariable Long datapathID, @PathVariable Long tableID,
 			@RequestBody FlowRuleDTO flowRuleDTO) {
-		try {
-			OpenFlowSwitch openFlowSwitch = this.switchRepository.findById(datapathID).get();
-			FlowTable flowTable = new FlowTable(tableID, datapathID);
-		} catch (NoSuchElementException exception) {
-			return ResponseEntity.badRequest()
-					.body(String.format("Switch with dpid %ld does not exist", datapathID));
+		OpenFlowSwitch openFlowSwitch = new OpenFlowSwitch(datapathID);
+		FlowTable flowTable = new FlowTable(tableID, datapathID);
+		openFlowSwitch.addFlowTable(flowTable);
+
+		HashSet<MatchType> matchTypes = new HashSet<>();
+		for (String matchFieldString : flowRuleDTO.oxm_fields().keySet()) {
+			matchTypes.add(new MatchType(matchFieldString,
+					flowRuleDTO.oxm_fields().get(matchFieldString)));
 		}
+		FlowMatch flowMatch = new FlowMatch(matchTypes);
+
+		ArrayList<HasActionType> hasActionTypes = new ArrayList<>();
+		ListIterator<OFPAction> iterator = flowRuleDTO.ofpInstructions().getFirst()
+				.ofpInstructionActions()
+				.ofpAction().listIterator();
+		while (iterator.hasNext()) {
+			int order = iterator.nextIndex();
+			ActionType actionType = new ActionType("OUTPUT",
+					String.valueOf(iterator.next().ofpActionOutput().port()));
+			hasActionTypes.add(new HasActionType(order, actionType));
+		}
+		FlowAction flowAction = new FlowAction(hasActionTypes);
+
+		FlowRule flowRule = new FlowRule(flowMatch, flowAction);
+
+		flowTable.addFlowRule(flowRuleDTO.priority(), flowRule);
+
+		this.neo4jOperations.save(openFlowSwitch);
+
 		return ResponseEntity.ok().build();
 	}
 }

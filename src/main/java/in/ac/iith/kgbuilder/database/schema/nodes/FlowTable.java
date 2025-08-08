@@ -22,12 +22,16 @@ public class FlowTable {
 	private Long datapathID;
 
 	@Relationship(type = "HasFlowRule", direction = Direction.OUTGOING)
-	private HashSet<HasFlowRule> hasFlowRules;
+	private HashSet<HasFlowRule> hasFlowRules = new HashSet<>();
 
 	public FlowTable(Long tableID, Long dataPathID) {
 		this.tableID = tableID;
 		this.datapathID = dataPathID;
 		this.nodeID = dataPathID + ":" + tableID;
+	}
+
+	public boolean addFlowRule(int priority, FlowRule flowRule) {
+		return this.hasFlowRules.add(new HasFlowRule(priority, flowRule));
 	}
 
 	@Override
@@ -42,5 +46,10 @@ public class FlowTable {
 	@Override
 	public int hashCode() {
 		return Objects.hash(this.nodeID);
+	}
+
+	@Override
+	public String toString() {
+		return String.format("FlowTable[%s]", this.hasFlowRules);
 	}
 }

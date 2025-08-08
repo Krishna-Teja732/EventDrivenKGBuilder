@@ -2,7 +2,7 @@ package in.ac.iith.kgbuilder.database.schema.nodes;
 
 import java.util.Objects;
 
-import org.springframework.data.annotation.Id;
+import org.springframework.data.neo4j.core.schema.Id;
 import org.springframework.data.neo4j.core.schema.Node;
 
 @Node
@@ -32,5 +32,10 @@ public class MatchType {
 	@Override
 	public int hashCode() {
 		return Objects.hashCode(this.nodeID);
+	}
+
+	@Override
+	public String toString() {
+		return String.format("MatchType[field: %s, value: %s]", this.matchField, this.matchValue);
 	}
 }

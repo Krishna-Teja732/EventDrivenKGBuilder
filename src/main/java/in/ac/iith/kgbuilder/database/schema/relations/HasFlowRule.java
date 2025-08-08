@@ -2,7 +2,6 @@ package in.ac.iith.kgbuilder.database.schema.relations;
 
 import java.util.Objects;
 
-import org.springframework.data.neo4j.core.schema.GeneratedValue;
 import org.springframework.data.neo4j.core.schema.RelationshipId;
 import org.springframework.data.neo4j.core.schema.RelationshipProperties;
 import org.springframework.data.neo4j.core.schema.TargetNode;
@@ -13,6 +12,8 @@ import in.ac.iith.kgbuilder.database.schema.nodes.FlowRule;
 public class HasFlowRule {
 
 	@RelationshipId
+	private Long id;
+
 	private String relationID;
 
 	private int priority;

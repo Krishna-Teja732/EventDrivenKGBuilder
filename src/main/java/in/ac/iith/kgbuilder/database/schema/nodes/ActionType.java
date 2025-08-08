@@ -37,4 +37,9 @@ public class ActionType {
 	public int hashCode() {
 		return Objects.hashCode(this.nodeID);
 	}
+
+	@Override
+	public String toString() {
+		return String.format("ActionType[type: %s, attrib: %s]", this.actionType, this.actionAttribute);
+	}
 }

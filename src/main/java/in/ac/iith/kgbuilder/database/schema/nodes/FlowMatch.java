@@ -21,6 +21,7 @@ public class FlowMatch {
 
 	public FlowMatch(HashSet<MatchType> matchTypes) {
 		this.nodeID = matchTypes.hashCode();
+		this.matchTypes = matchTypes;
 	}
 
 	public int getNodeID() {
@@ -38,5 +39,10 @@ public class FlowMatch {
 	@Override
 	public int hashCode() {
 		return Objects.hashCode(matchTypes);
+	}
+
+	@Override
+	public String toString() {
+		return String.format("FlowMatch[%s]", this.matchTypes.toString());
 	}
 }
