@@ -24,13 +24,17 @@ public class FlowTable {
 	private HashSet<HasFlowRule> hasFlowRules = new HashSet<>();
 
 	public FlowTable(Long tableID, Long datapathID) {
+		this.nodeID = tableID + ":" + datapathID;
 		this.tableID = tableID;
 		this.datapathID = datapathID;
-		this.nodeID = tableID + ":" + datapathID;
 	}
 
 	public boolean addFlowRule(int priority, FlowRule flowRule) {
 		return this.hasFlowRules.add(new HasFlowRule(priority, flowRule));
+	}
+
+	public Long getTableID() {
+		return tableID;
 	}
 
 	@Override
@@ -39,7 +43,7 @@ public class FlowTable {
 			return false;
 		}
 		FlowTable flowTable = (FlowTable) object;
-		return this.nodeID == flowTable.nodeID;
+		return this.nodeID.equals(flowTable.nodeID);
 	}
 
 	@Override
@@ -49,6 +53,6 @@ public class FlowTable {
 
 	@Override
 	public String toString() {
-		return String.format("FlowTable[%s]", this.hasFlowRules);
+		return String.format("FlowTable[tableID: %d, %s]", this.tableID, this.hasFlowRules);
 	}
 }

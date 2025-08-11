@@ -14,8 +14,6 @@ public class OpenFlowSwitch {
 	@Id
 	private Long datapathID;
 
-	// For Ordered Relations refer here:
-	// https://neo4j.com/docs/ogm-manual/current/reference/#_ordering
 	@Relationship(type = "HasFlowTable", direction = Direction.OUTGOING)
 	private HashSet<FlowTable> flowTables = new HashSet<>();
 
@@ -23,8 +21,21 @@ public class OpenFlowSwitch {
 		this.datapathID = datapathID;
 	}
 
-	public void addFlowTable(FlowTable table) {
-		this.flowTables.add(table);
+	public void addFlowRule(Long tableID, int priority, FlowRule flowRule) {
+		this.addFlowTable(tableID);
+		for (FlowTable flowTable : this.flowTables) {
+			if (flowTable.getTableID() != tableID) {
+				continue;
+			}
+			flowTable.addFlowRule(priority, flowRule);
+		}
+	}
+
+	private void addFlowTable(Long tableID) {
+		FlowTable flowTable = new FlowTable(tableID, this.datapathID);
+		if (!this.flowTables.contains(flowTable)) {
+			this.flowTables.add(flowTable);
+		}
 	}
 
 	@Override
@@ -39,6 +50,11 @@ public class OpenFlowSwitch {
 	@Override
 	public int hashCode() {
 		return Objects.hashCode(this.datapathID);
+	}
+
+	@Override
+	public String toString() {
+		return String.format("OpenFlowSwitch[ dpid: %d, %s]", this.datapathID, this.flowTables);
 	}
 
 }

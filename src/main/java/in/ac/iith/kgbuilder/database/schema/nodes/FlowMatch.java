@@ -11,20 +11,28 @@ import org.springframework.data.neo4j.core.schema.Relationship.Direction;
 @Node
 public class FlowMatch {
 
-	// #TODO: Check if objects.hash is sufficient or SHA hashes needs to used to get
-	// the ID
 	@Id
-	private int nodeID;
+	private String nodeID;
 
 	@Relationship(type = "HasMatchType", direction = Direction.OUTGOING)
 	private HashSet<MatchType> matchTypes;
 
 	public FlowMatch(HashSet<MatchType> matchTypes) {
-		this.nodeID = matchTypes.hashCode();
+		this.nodeID = buildNodeID(matchTypes);
 		this.matchTypes = matchTypes;
 	}
 
-	public int getNodeID() {
+	private String buildNodeID(HashSet<MatchType> matchTypes) {
+		StringBuilder builder = new StringBuilder();
+
+		for (MatchType matchType : matchTypes) {
+			builder.append(matchType.getNodeID() + ":");
+		}
+
+		return builder.toString();
+	}
+
+	public String getNodeID() {
 		return nodeID;
 	}
 
@@ -33,7 +41,7 @@ public class FlowMatch {
 		if (!(obj instanceof FlowMatch)) {
 			return false;
 		}
-		return ((FlowMatch) obj).nodeID == this.nodeID;
+		return ((FlowMatch) obj).nodeID.equals(this.nodeID);
 	}
 
 	@Override

@@ -13,20 +13,27 @@ import in.ac.iith.kgbuilder.database.schema.relations.HasActionType;
 @Node
 public class FlowAction {
 
-	// #TODO: Check if objects.hash is sufficient or SHA hashes needs to used to get
-	// the ID
 	@Id
-	private int nodeID;
+	private String nodeID;
 
 	@Relationship(type = "HasActionType", direction = Direction.OUTGOING)
 	private ArrayList<HasActionType> hasActionTypes;
 
 	public FlowAction(ArrayList<HasActionType> hasActionTypes) {
-		this.nodeID = hasActionTypes.hashCode();
+		this.nodeID = buildNodeID(hasActionTypes);
 		this.hasActionTypes = hasActionTypes;
 	}
 
-	public int getNodeID() {
+	private String buildNodeID(ArrayList<HasActionType> hasActionTypes) {
+		StringBuilder builder = new StringBuilder();
+		for (HasActionType hasActionType : hasActionTypes) {
+			builder.append(hasActionType.getOrder() + ":" + hasActionType.getActionType().getNodeID()
+					+ ":");
+		}
+		return builder.toString();
+	}
+
+	public String getNodeID() {
 		return nodeID;
 	}
 
@@ -35,7 +42,7 @@ public class FlowAction {
 		if (!(obj instanceof FlowAction)) {
 			return false;
 		}
-		return ((FlowAction) obj).nodeID == this.nodeID;
+		return ((FlowAction) obj).nodeID.equals(this.nodeID);
 	}
 
 	@Override

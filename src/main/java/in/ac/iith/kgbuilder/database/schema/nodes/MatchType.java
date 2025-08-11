@@ -21,6 +21,10 @@ public class MatchType {
 		this.matchValue = matchValue;
 	}
 
+	public String getNodeID() {
+		return nodeID;
+	}
+
 	@Override
 	public boolean equals(Object obj) {
 		if (!(obj instanceof MatchType)) {

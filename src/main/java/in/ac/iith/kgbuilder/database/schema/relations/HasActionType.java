@@ -25,6 +25,14 @@ public class HasActionType {
 		this.order = order;
 	}
 
+	public int getOrder() {
+		return order;
+	}
+
+	public ActionType getActionType() {
+		return actionType;
+	}
+
 	@Override
 	public boolean equals(Object obj) {
 		if (!(obj instanceof HasActionType)) {

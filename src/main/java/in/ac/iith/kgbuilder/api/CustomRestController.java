@@ -92,13 +92,10 @@ public class CustomRestController {
 					String.valueOf(iterator.next().ofpActionOutput().port()));
 			hasActionTypes.add(new HasActionType(order, actionType));
 		}
-
-		FlowTable flowTable = new FlowTable(tableID, datapathID);
-		openFlowSwitch.addFlowTable(flowTable);
 		FlowMatch flowMatch = new FlowMatch(matchTypes);
 		FlowAction flowAction = new FlowAction(hasActionTypes);
 		FlowRule flowRule = new FlowRule(flowMatch, flowAction);
-		flowTable.addFlowRule(flowRuleDTO.priority(), flowRule);
+		openFlowSwitch.addFlowRule(tableID, flowRuleDTO.priority(), flowRule);
 
 		this.neo4jOperations.save(openFlowSwitch);
 

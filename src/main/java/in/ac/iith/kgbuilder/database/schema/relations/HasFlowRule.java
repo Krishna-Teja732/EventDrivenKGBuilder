@@ -46,4 +46,9 @@ public class HasFlowRule {
 	public int hashCode() {
 		return Objects.hashCode(this.id);
 	}
+
+	@Override
+	public String toString() {
+		return String.format("[priority: %d, %s]", this.priority, this.flowRule);
+	}
 }
