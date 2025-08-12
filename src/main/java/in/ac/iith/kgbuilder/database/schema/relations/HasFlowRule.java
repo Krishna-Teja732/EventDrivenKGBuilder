@@ -12,7 +12,7 @@ import in.ac.iith.kgbuilder.database.schema.nodes.FlowRule;
 public class HasFlowRule {
 
 	@RelationshipId
-	private Long id;
+	private String id;
 
 	private int priority;
 
@@ -20,8 +20,6 @@ public class HasFlowRule {
 	private FlowRule flowRule;
 
 	public HasFlowRule(int priority, FlowRule flowRule) {
-		// this.id = (long) Objects.hashCode(flowRule.getFlowMatch().getNodeID() + ":" +
-		// priority);
 		this.priority = priority;
 		this.flowRule = flowRule;
 	}
@@ -39,12 +37,14 @@ public class HasFlowRule {
 		if (!(obj instanceof HasFlowRule)) {
 			return false;
 		}
-		return ((HasFlowRule) obj).id.equals(this.id);
+		HasFlowRule hasFlowRule = (HasFlowRule) obj;
+		return Objects.equals(this.priority, hasFlowRule.priority)
+				&& Objects.equals(this.flowRule, hasFlowRule.flowRule);
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hashCode(this.id);
+		return Objects.hash(this.priority, this.flowRule);
 	}
 
 	@Override

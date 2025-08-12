@@ -21,6 +21,16 @@ public class OpenFlowSwitch {
 		this.datapathID = datapathID;
 	}
 
+	public boolean hasFlowRule(Long tableID, int priority, FlowRule flowRule) {
+		for (FlowTable flowTable : this.flowTables) {
+			if (flowTable.getTableID() != tableID) {
+				continue;
+			}
+			return flowTable.hasFlowRule(priority, flowRule);
+		}
+		return false;
+	}
+
 	public void addFlowRule(Long tableID, int priority, FlowRule flowRule) {
 		this.addFlowTable(tableID);
 		for (FlowTable flowTable : this.flowTables) {

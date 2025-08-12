@@ -24,8 +24,8 @@
 - [x] Create and add match lables to match node
 - [x] Create and add action lables to action node
 - [ ] Save only individual nodes neo4jOperations.save() might traverse the entire reachable graph
-- [ ] Fetch only the switch and flow table node. Currently this fetches all the reachable nodes
-- [ ] Add custom relationID/or create constraints to remove duplicate relations
+- [ ] Fetch only the switch and flow table node. Currently fetching a switch, fetches all the reachable nodes
+- [ ] Add custom relationID/or create constraints to remove duplicate relations: This could be a version issue ([ref](https://github.com/spring-projects/spring-data-neo4j/issues/2779))
 - [ ] Topology update: Add switch to switch links
 - [ ] Topology update: Add host to switch links
 - [ ] Check of Host access switch change
@@ -37,6 +37,7 @@
 - [ ] Use constraints for node IDs
 - [ ] Create Indexes
 - [ ] Check if node indexes are a overhead or improvement
+- [ ] Verify database connection after application startup
 
 - [ ] Check solution in geant and abilene topo
 - [ ] Update mininet topo in runtime

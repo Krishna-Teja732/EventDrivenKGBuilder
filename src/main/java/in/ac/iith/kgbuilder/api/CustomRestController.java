@@ -82,7 +82,7 @@ public class CustomRestController {
 					flowRuleDTO.oxm_fields().get(matchFieldString)));
 		}
 
-		ArrayList<HasActionType> hasActionTypes = new ArrayList<>();
+		ArrayList<HasActionType> hasActionType = new ArrayList<>();
 		ListIterator<OFPAction> iterator = flowRuleDTO.ofpInstructions().getFirst()
 				.ofpInstructionActions()
 				.ofpAction().listIterator();
@@ -90,14 +90,16 @@ public class CustomRestController {
 			int order = iterator.nextIndex();
 			ActionType actionType = new ActionType("OUTPUT",
 					String.valueOf(iterator.next().ofpActionOutput().port()));
-			hasActionTypes.add(new HasActionType(order, actionType));
+			hasActionType.add(new HasActionType(order, actionType));
 		}
 		FlowMatch flowMatch = new FlowMatch(matchTypes);
-		FlowAction flowAction = new FlowAction(hasActionTypes);
+		FlowAction flowAction = new FlowAction(hasActionType);
 		FlowRule flowRule = new FlowRule(flowMatch, flowAction);
-		openFlowSwitch.addFlowRule(tableID, flowRuleDTO.priority(), flowRule);
 
-		this.neo4jOperations.save(openFlowSwitch);
+		if (!openFlowSwitch.hasFlowRule(tableID, flowRuleDTO.priority(), flowRule)) {
+			openFlowSwitch.addFlowRule(tableID, flowRuleDTO.priority(), flowRule);
+			this.neo4jOperations.save(openFlowSwitch);
+		}
 
 		return ResponseEntity.ok().build();
 	}

@@ -24,9 +24,9 @@ public class FlowAction {
 		this.hasActionTypes = hasActionTypes;
 	}
 
-	private String buildNodeID(ArrayList<HasActionType> hasActionTypes) {
+	private String buildNodeID(ArrayList<HasActionType> actionTypes) {
 		StringBuilder builder = new StringBuilder();
-		for (HasActionType hasActionType : hasActionTypes) {
+		for (HasActionType hasActionType : actionTypes) {
 			builder.append(hasActionType.getOrder() + ":" + hasActionType.getActionType().getNodeID()
 					+ ":");
 		}

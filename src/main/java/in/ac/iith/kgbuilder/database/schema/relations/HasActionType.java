@@ -20,7 +20,6 @@ public class HasActionType {
 	private ActionType actionType;
 
 	public HasActionType(int order, ActionType actionType) {
-		// this.id = (long) Objects.hashCode(actionType.getNodeID() + ":" + order);
 		this.actionType = actionType;
 		this.order = order;
 	}
@@ -38,12 +37,14 @@ public class HasActionType {
 		if (!(obj instanceof HasActionType)) {
 			return false;
 		}
-		return ((HasActionType) obj).id.equals(this.id);
+		HasActionType hasActionType = (HasActionType) obj;
+		return Objects.equals(this.actionType, hasActionType.actionType)
+				&& Objects.equals(this.order, hasActionType.order);
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hashCode(this.id);
+		return Objects.hash(this.order, this.actionType);
 	}
 
 	@Override

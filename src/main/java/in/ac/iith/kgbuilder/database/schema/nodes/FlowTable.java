@@ -33,6 +33,10 @@ public class FlowTable {
 		return this.hasFlowRules.add(new HasFlowRule(priority, flowRule));
 	}
 
+	public boolean hasFlowRule(int priority, FlowRule flowRule) {
+		return this.hasFlowRules.contains(new HasFlowRule(priority, flowRule));
+	}
+
 	public Long getTableID() {
 		return tableID;
 	}
