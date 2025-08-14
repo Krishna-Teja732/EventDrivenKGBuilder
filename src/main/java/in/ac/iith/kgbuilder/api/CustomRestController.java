@@ -2,10 +2,8 @@ package in.ac.iith.kgbuilder.api;
 
 import java.util.HashSet;
 import java.util.ListIterator;
-import java.util.HashMap;
 import java.util.ArrayList;
 import java.util.Optional;
-import java.util.NoSuchElementException;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
@@ -16,34 +14,29 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.neo4j.core.Neo4jOperations;
 
 import in.ac.iith.kgbuilder.database.schema.nodes.FlowMatch;
 import in.ac.iith.kgbuilder.database.schema.nodes.FlowRule;
-import in.ac.iith.kgbuilder.database.schema.nodes.FlowTable;
 import in.ac.iith.kgbuilder.database.schema.nodes.MatchType;
 import in.ac.iith.kgbuilder.database.schema.nodes.ActionType;
 import in.ac.iith.kgbuilder.database.schema.nodes.FlowAction;
 import in.ac.iith.kgbuilder.database.schema.nodes.OpenFlowSwitch;
 import in.ac.iith.kgbuilder.database.schema.relations.HasActionType;
-import in.ac.iith.kgbuilder.database.schema.relations.HasFlowRule;
+import in.ac.iith.kgbuilder.database.repository.OpenFlowSwitchRepository;
 
 import in.ac.iith.kgbuilder.api.dto.flowrule.FlowRuleDTO;
-import in.ac.iith.kgbuilder.api.dto.flowrule.OFPInstructions;
-import in.ac.iith.kgbuilder.api.dto.flowrule.OFPInstructionActions;
 import in.ac.iith.kgbuilder.api.dto.flowrule.OFPAction;
-import in.ac.iith.kgbuilder.api.dto.flowrule.OFPActionOutput;
 
 @RestController
 @RequestMapping("/ryu/openflow13")
 public class CustomRestController {
 
 	@Autowired
-	private Neo4jOperations neo4jOperations;
+	private OpenFlowSwitchRepository switchOperations;
 
 	@GetMapping("/{datapathID}")
 	private ResponseEntity getSwitch(@PathVariable Long datapathID) {
-		if (!this.neo4jOperations.existsById(datapathID, OpenFlowSwitch.class)) {
+		if (!this.switchOperations.existsById(datapathID)) {
 			return ResponseEntity.notFound().build();
 		}
 		return ResponseEntity.ok().build();
@@ -51,17 +44,17 @@ public class CustomRestController {
 
 	@PostMapping("/{datapathID}")
 	private ResponseEntity createSwitch(@PathVariable Long datapathID) {
-		if (this.neo4jOperations.existsById(datapathID, OpenFlowSwitch.class)) {
+		if (this.switchOperations.existsById(datapathID)) {
 			return ResponseEntity.badRequest().build();
 		}
 		OpenFlowSwitch openFlowSwitch = new OpenFlowSwitch(datapathID);
-		openFlowSwitch = this.neo4jOperations.save(openFlowSwitch);
+		openFlowSwitch = this.switchOperations.save(openFlowSwitch);
 		return ResponseEntity.ok().build();
 	}
 
 	@DeleteMapping("/{datapathID}")
 	private ResponseEntity deleteSwitch(@PathVariable Long datapathID) {
-		this.neo4jOperations.deleteById(datapathID, OpenFlowSwitch.class);
+		this.switchOperations.deleteById(datapathID);
 		return ResponseEntity.ok().build();
 	}
 
@@ -69,8 +62,7 @@ public class CustomRestController {
 	private ResponseEntity createFlowRule(@PathVariable Long datapathID, @PathVariable Long tableID,
 			@RequestBody FlowRuleDTO flowRuleDTO) {
 
-		Optional<OpenFlowSwitch> switchQueryResult = this.neo4jOperations.findById(datapathID,
-				OpenFlowSwitch.class);
+		Optional<OpenFlowSwitch> switchQueryResult = this.switchOperations.findById(datapathID);
 		if (switchQueryResult.isEmpty()) {
 			return ResponseEntity.badRequest().build();
 		}
@@ -98,7 +90,36 @@ public class CustomRestController {
 
 		if (!openFlowSwitch.hasFlowRule(tableID, flowRuleDTO.priority(), flowRule)) {
 			openFlowSwitch.addFlowRule(tableID, flowRuleDTO.priority(), flowRule);
-			this.neo4jOperations.save(openFlowSwitch);
+			this.switchOperations.save(openFlowSwitch);
+		}
+
+		return ResponseEntity.ok().build();
+	}
+
+	@DeleteMapping("/{datapathID}/{tableID}/flowrule")
+	private ResponseEntity deleteFlowRule(@PathVariable Long datapathID, @PathVariable Long tableID,
+			@RequestBody FlowRuleDTO flowRuleDTO) {
+
+		Optional<OpenFlowSwitch> switchQueryResult = this.switchOperations.findById(datapathID);
+		if (switchQueryResult.isEmpty()) {
+			return ResponseEntity.badRequest().build();
+		}
+		OpenFlowSwitch openFlowSwitch = switchQueryResult.get();
+
+		HashSet<MatchType> matchTypes = new HashSet<>();
+		for (String matchFieldString : flowRuleDTO.oxm_fields().keySet()) {
+			matchTypes.add(new MatchType(matchFieldString,
+					flowRuleDTO.oxm_fields().get(matchFieldString)));
+		}
+		FlowMatch flowMatch = new FlowMatch(matchTypes);
+
+		Optional<FlowRule> hasFlowRule = openFlowSwitch.hasFlowMatch(tableID,
+				flowRuleDTO.priority(),
+				flowMatch);
+
+		if (hasFlowRule.isPresent()) {
+			this.switchOperations.deleteFlowRule(openFlowSwitch, flowRuleDTO.priority(), tableID,
+					flowMatch);
 		}
 
 		return ResponseEntity.ok().build();

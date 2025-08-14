@@ -2,6 +2,7 @@ package in.ac.iith.kgbuilder.database.schema.nodes;
 
 import java.util.HashSet;
 import java.util.Objects;
+import java.util.Optional;
 
 import org.springframework.data.neo4j.core.schema.Id;
 import org.springframework.data.neo4j.core.schema.Node;
@@ -29,6 +30,16 @@ public class OpenFlowSwitch {
 			return flowTable.hasFlowRule(priority, flowRule);
 		}
 		return false;
+	}
+
+	public Optional<FlowRule> hasFlowMatch(Long tableID, int priority, FlowMatch flowMatch) {
+		for (FlowTable flowTable : this.flowTables) {
+			if (flowTable.getTableID() != tableID) {
+				continue;
+			}
+			return flowTable.hasFlowMatch(priority, flowMatch);
+		}
+		return Optional.empty();
 	}
 
 	public void addFlowRule(Long tableID, int priority, FlowRule flowRule) {

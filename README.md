@@ -23,9 +23,10 @@
 - [x] Create and add action nodes to flow entry 
 - [x] Create and add match lables to match node
 - [x] Create and add action lables to action node
+- [x] Delete flow entry relation from switch 
 - [ ] Save only individual nodes neo4jOperations.save() might traverse the entire reachable graph
 - [ ] Fetch only the switch and flow table node. Currently fetching a switch, fetches all the reachable nodes
-- [ ] Add custom relationID/or create constraints to remove duplicate relations: This could be a version issue ([ref](https://github.com/spring-projects/spring-data-neo4j/issues/2779))
+- [ ] Add custom relationID/or create constraints to remove duplicate relations: This could be a version issue ([ref](https://github.com/spring-projects/spring-data-neo4j/issues/2779)) (Related: hasFlowAction will be duplicate if the flow rule exists and is added to switch)
 - [ ] Topology update: Add switch to switch links
 - [ ] Topology update: Add host to switch links
 - [ ] Check of Host access switch change

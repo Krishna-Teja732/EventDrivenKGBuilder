@@ -2,6 +2,7 @@ package in.ac.iith.kgbuilder.database.schema.nodes;
 
 import java.util.HashSet;
 import java.util.Objects;
+import java.util.Optional;
 
 import org.springframework.data.neo4j.core.schema.Id;
 import org.springframework.data.neo4j.core.schema.Node;
@@ -35,6 +36,17 @@ public class FlowTable {
 
 	public boolean hasFlowRule(int priority, FlowRule flowRule) {
 		return this.hasFlowRules.contains(new HasFlowRule(priority, flowRule));
+	}
+
+	public Optional<FlowRule> hasFlowMatch(int priority, FlowMatch flowMatch) {
+		for (HasFlowRule hasFlowRule : this.hasFlowRules) {
+			FlowMatch currentMatch = hasFlowRule.getFlowRule().getFlowMatch();
+			int currentPriority = hasFlowRule.getPriority();
+			if (currentMatch.equals(flowMatch) && currentPriority == priority) {
+				return Optional.of(hasFlowRule.getFlowRule());
+			}
+		}
+		return Optional.empty();
 	}
 
 	public Long getTableID() {
