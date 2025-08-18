@@ -37,6 +37,10 @@ public class FlowAction {
 		return nodeID;
 	}
 
+	public ArrayList<HasActionType> getHasActionTypes() {
+		return hasActionTypes;
+	}
+
 	@Override
 	public boolean equals(Object obj) {
 		if (!(obj instanceof FlowAction)) {

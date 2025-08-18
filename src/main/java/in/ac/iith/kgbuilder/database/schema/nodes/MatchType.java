@@ -25,6 +25,14 @@ public class MatchType {
 		return nodeID;
 	}
 
+	public String getMatchField() {
+		return matchField;
+	}
+
+	public String getMatchValue() {
+		return matchValue;
+	}
+
 	@Override
 	public boolean equals(Object obj) {
 		if (!(obj instanceof MatchType)) {

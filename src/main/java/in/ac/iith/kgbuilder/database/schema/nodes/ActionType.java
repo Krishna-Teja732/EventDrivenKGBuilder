@@ -25,6 +25,14 @@ public class ActionType {
 		return nodeID;
 	}
 
+	public String getActionType() {
+		return actionType;
+	}
+
+	public String getActionAttribute() {
+		return actionAttribute;
+	}
+
 	@Override
 	public boolean equals(Object obj) {
 		if (!(obj instanceof ActionType)) {

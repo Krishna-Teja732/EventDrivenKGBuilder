@@ -36,6 +36,10 @@ public class FlowMatch {
 		return nodeID;
 	}
 
+	public HashSet<MatchType> getMatchTypes() {
+		return matchTypes;
+	}
+
 	@Override
 	public boolean equals(Object obj) {
 		if (!(obj instanceof FlowMatch)) {

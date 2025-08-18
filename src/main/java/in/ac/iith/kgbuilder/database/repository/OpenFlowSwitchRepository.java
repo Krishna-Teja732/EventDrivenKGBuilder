@@ -2,19 +2,116 @@ package in.ac.iith.kgbuilder.database.repository;
 
 import org.springframework.data.neo4j.repository.Neo4jRepository;
 import org.springframework.data.neo4j.repository.query.Query;
-import org.springframework.data.repository.query.Param;
 
-import in.ac.iith.kgbuilder.database.schema.nodes.FlowMatch;
-import in.ac.iith.kgbuilder.database.schema.nodes.FlowTable;
 import in.ac.iith.kgbuilder.database.schema.nodes.OpenFlowSwitch;
 
 public interface OpenFlowSwitchRepository extends Neo4jRepository<OpenFlowSwitch, Long> {
 
-	@Query("MATCH (s:OpenFlowSwitch {datapathID: $switch.__id__})\n"
-			+ "MATCH (s)-[:HasFlowTable]->(table:FlowTable {tableID: $tableID})\n"
-			+ "MATCH (table)-[r:HasFlowRule {priority: $priority}]->()-[:HasMatch]->(:FlowMatch {nodeID: $match.__id__})\n"
-			+ "delete r")
-	public void deleteFlowRule(@Param("switch") OpenFlowSwitch ofpSwitch, int priority,
+	/**
+	 * Creates a switch node with given datapath id
+	 **/
+	@Query("MERGE (:OpenFlowSwitch {datapathID: $datapathID})")
+	public void createSwitch(Long datapathID);
+
+	/**
+	 * Deletes a switch node with given datapath id and all its FlowTables
+	 **/
+	@Query("MATCH (s:OpenFlowSwitch {datapathID: $datapathID})-[:HasFlowTable]->(table)\n"
+			+ "DETACH DELETE s, table")
+	public void deleteSwitch(Long datapathID);
+
+	/**
+	 * Adds the FlowRule to the FlowTable of the given switch. This function
+	 * assumes that the FlowRule node alread exists.
+	 **/
+	@Query("MATCH (s:OpenFlowSwitch {datapathID: $datapathID})\n"
+			+ "MATCH (rule:FlowRule {nodeID: $flowRuleNodeID})\n"
+			+ "MERGE (table:FlowTable {tableID: $tableID, datapathID: $datapathID, nodeID: :#{#datapathID +\":\"+ #tableID}})\n"
+			+ "MERGE (s)-[:HasFlowTable]->(table)\n"
+			+ "MERGE (table)-[r:HasFlowRule {priority: $priority}]->(rule)")
+	public void addFlowRuleToSwitch(Long datapathID, int priority,
 			Long tableID,
-			@Param("match") FlowMatch match);
+			String flowRuleNodeID);
+
+	/**
+	 * Deletes the flowrule from the FlowTable of the given switch. This function
+	 * does not delete the FlowRule Node instead deletes the HasFlowRule relation
+	 * from the FlowTable to the FlowRule
+	 **/
+	@Query("MATCH (s:OpenFlowSwitch {datapathID: $datapathID})\n"
+			+ "MATCH (s)-[:HasFlowTable]->(table:FlowTable {nodeID: :#{#datapathID +\":\"+ #tableID}})\n"
+			+ "MATCH (table)-[r:HasFlowRule {priority: $priority}]->()-[:HasMatch]->(:FlowMatch {nodeID: $matchNodeID})\n"
+			+ "delete r")
+	public void deleteFlowRuleFromSwitch(Long datapathID,
+			int priority,
+			Long tableID,
+			String matchNodeID);
+
+	/**
+	 * Checks if a FlowRule node with given ID exists
+	 */
+	@Query("RETURN EXISTS {(:FlowRule {nodeID: $flowRuleNodeID})} as predicate")
+	public Boolean flowRuleExists(String flowRuleNodeID);
+
+	/**
+	 * Creates a FlowRule Node. The child nodes (FlowAction and FlowMatch) will not
+	 * be created if it does not already exists
+	 */
+	@Query("MATCH (fmatch:FlowMatch {nodeID: $flowMatchNodeID}) where fmatch is not null\n"
+			+ "MATCH (faction:FlowAction {nodeID: $flowActionNodeID}) where faction is not null\n"
+			+ "MERGE (frule:FlowRule {nodeID: $flowRuleNodeID})\n"
+			+ "MERGE (frule)-[:HasMatch]->(fmatch)\n"
+			+ "MERGE (frule)-[:HasAction]->(faction)\n")
+	public void createFlowRule(String flowRuleNodeID, String flowMatchNodeID, String flowActionNodeID);
+
+	/*
+	 * Checks if a FlowMatch node with given ID exists
+	 */
+	@Query("RETURN EXISTS {(:FlowMatch {nodeID: $flowMatchNodeID})} as predicate")
+	public Boolean flowMatchExists(String flowMatchNodeID);
+
+	/**
+	 * Creates a FlowMatch node with the given node ID. This does not create the
+	 * MatchType nodes or the hasMatchType relations
+	 **/
+	@Query("MERGE (:FlowMatch {nodeID: $flowMatchNodeID})")
+	public void createFlowMatch(String flowMatchNodeID);
+
+	/*
+	 * Checks if a FlowMatch node with given ID exists
+	 */
+	@Query("RETURN EXISTS {(:FlowAction {nodeID: $flowActionNodeID})} as predicate")
+	public Boolean flowActionExists(String flowActionNodeID);
+
+	/**
+	 * Creates a FlowAction node with the given node ID. This does not create the
+	 * ActionType nodes or the hasActionType relations
+	 **/
+	@Query("MERGE (:FlowAction {nodeID: $flowActionNodeID})")
+	public void createFlowAction(String flowActionNodeID);
+
+	/**
+	 * Creates a MatchType node and adds relation beteween FlowMatch node and the
+	 * newly created MatchType node
+	 **/
+	@Query("MATCH (fmatch:FlowMatch {nodeID: $flowMatchNodeID}) where fmatch is not null\n"
+			+ "MERGE (mtype:MatchType {matchField: $matchField, matchValue: $matchValue, nodeID: $matchTypeNodeID})\n"
+			+ "MERGE (fmatch)-[:HasMatchType]->(mtype)\n")
+	public void createMatchType(String matchField,
+			String matchValue,
+			String matchTypeNodeID,
+			String flowMatchNodeID);
+
+	/**
+	 * Creates a ActionType node and adds relation beteween FlowAction node and the
+	 * newly created ActionType node
+	 **/
+	@Query("MATCH (faction:FlowAction {nodeID: $flowActionNodeID}) where faction is not null\n"
+			+ "MERGE (atype:ActionType {actionType: $actionType, actionAttribute: $actionAttribute, nodeID: $actionTypeNodeID})\n"
+			+ "MERGE (faction)-[:HasActionType {order: $order}]->(atype)")
+	public void createActionType(String actionType,
+			String actionAttribute,
+			String actionTypeNodeID,
+			int order,
+			String flowActionNodeID);
 }
