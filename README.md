@@ -28,10 +28,10 @@
 - [x] Check if flow rule exists before creating the nodes
 - [x] Fetch only the switch and flow table node. Currently fetching a switch, fetches all the reachable nodes
 - [x] Add custom relationID/or create constraints to remove duplicate relations: This could be a version issue ([ref](https://github.com/spring-projects/spring-data-neo4j/issues/2779)) (Related: hasFlowAction will be duplicate if the flow rule exists and is added to switch)
+- [x] Topology update: Add switch to switch links
+- [x] Topology update: Add host to switch links
 - [ ] Compute Match ID with certain order (currently uses order in the set to compute the ID)
-- [ ] Topology update: Add switch to switch links
-- [ ] Topology update: Add host to switch links
-- [ ] Check of Host access switch change
+- [ ] Check if Host access switch changes are reflected
 - [ ] Create queues to add events (Might require a custom priority queue impl)
 - [ ] Poll events from queue and process them 
 

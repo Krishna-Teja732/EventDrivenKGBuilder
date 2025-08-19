@@ -23,6 +23,9 @@ import in.ac.iith.kgbuilder.database.repository.OpenFlowSwitchRepository;
 
 import in.ac.iith.kgbuilder.api.dto.flowrule.FlowRuleDTO;
 import in.ac.iith.kgbuilder.api.dto.flowrule.OFPAction;
+import in.ac.iith.kgbuilder.api.dto.link.HostDTO;
+import in.ac.iith.kgbuilder.api.dto.link.LinkDTO;
+import in.ac.iith.kgbuilder.api.dto.link.PortDTO;
 
 @RestController
 @RequestMapping("/ryu/openflow13")
@@ -128,4 +131,30 @@ public class CustomRestController {
 
 		return ResponseEntity.ok().build();
 	}
+
+	@PostMapping("/links")
+	private ResponseEntity addLink(@RequestBody LinkDTO linkDTO) {
+		PortDTO src = linkDTO.src_port();
+		PortDTO dst = linkDTO.dst_port();
+
+		this.switchOperations.createLink(src.datapathID(), src.port_no(), dst.datapathID(), dst.port_no());
+		return ResponseEntity.ok().build();
+	}
+
+	@DeleteMapping("/links")
+	private ResponseEntity deleteLink(@RequestBody LinkDTO linkDTO) {
+		PortDTO src = linkDTO.src_port();
+		PortDTO dst = linkDTO.dst_port();
+
+		this.switchOperations.deleteLink(src.datapathID(), src.port_no(), dst.datapathID(), dst.port_no());
+		return ResponseEntity.ok().build();
+	}
+
+	@PostMapping("/hosts")
+	private ResponseEntity addHost(@RequestBody HostDTO hostDTO) {
+		this.switchOperations.createHost(hostDTO.mac_address(), hostDTO.port().datapathID(),
+				hostDTO.port().port_no());
+		return ResponseEntity.ok().build();
+	}
+
 }

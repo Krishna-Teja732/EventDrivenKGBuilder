@@ -41,7 +41,7 @@ public interface OpenFlowSwitchRepository extends Neo4jRepository<OpenFlowSwitch
 	@Query("MATCH (s:OpenFlowSwitch {datapathID: $datapathID})\n"
 			+ "MATCH (s)-[:HasFlowTable]->(table:FlowTable {nodeID: :#{#datapathID +\":\"+ #tableID}})\n"
 			+ "MATCH (table)-[r:HasFlowRule {priority: $priority}]->()-[:HasMatch]->(:FlowMatch {nodeID: $matchNodeID})\n"
-			+ "delete r")
+			+ "DELETE r")
 	public void deleteFlowRuleFromSwitch(Long datapathID,
 			int priority,
 			Long tableID,
@@ -114,4 +114,32 @@ public interface OpenFlowSwitchRepository extends Neo4jRepository<OpenFlowSwitch
 			String actionTypeNodeID,
 			int order,
 			String flowActionNodeID);
+
+	/*
+	 * Creates ConnectedToSwitch relation from src switch to dst switch. This does
+	 * not create the relation if either one of the switches does not exist
+	 */
+	@Query("MATCH (src:OpenFlowSwitch {datapathID: $src_dpid}) where src is not null\n"
+			+ "MATCH (dst:OpenFlowSwitch {datapathID: $dst_dpid}) where dst is not null\n"
+			+ "MERGE (src)-[:ConnectedToSwitch {src_port: $src_port, dst_port: $dst_port}]->(dst)")
+	public void createLink(Long src_dpid, Long src_port, Long dst_dpid, Long dst_port);
+
+	/*
+	 * Deletes ConnectedToSwitch relation from src switch to dst switch if it exists
+	 */
+	@Query("MATCH (src:OpenFlowSwitch {datapathID: $src_dpid}) where src is not null\n"
+			+ "MATCH (dst:OpenFlowSwitch {datapathID: $dst_dpid}) where dst is not null\n"
+			+ "MATCH (src)-[link:ConnectedToSwitch {src_port: $src_port, dst_port: $dst_port}]->(dst)\n"
+			+ "DELETE link")
+	public void deleteLink(Long src_dpid, Long src_port, Long dst_dpid, Long dst_port);
+
+	/*
+	 * Creates ConnectedToSwitch and ConnectedToHost relations between host and
+	 * switch.
+	 */
+	@Query("MATCH (switch:OpenFlowSwitch {datapathID: $datapathID})\n"
+			+ "MERGE (host:Host {nodeID: $mac})\n"
+			+ "MERGE (host)-[:ConnectedToSwitch {dst_port: $datapathPort}]->(switch)\n"
+			+ "MERGE (switch)-[:ConnectedToHost {src_port: $datapathPort}]->(host)")
+	public void createHost(String mac, Long datapathID, Long datapathPort);
 }
