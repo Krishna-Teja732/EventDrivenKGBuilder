@@ -12,7 +12,7 @@ import in.ac.iith.kgbuilder.database.schema.nodes.ActionType;
 public class HasActionType {
 
 	@RelationshipId
-	private Long id;
+	private String id;
 
 	private int order;
 
