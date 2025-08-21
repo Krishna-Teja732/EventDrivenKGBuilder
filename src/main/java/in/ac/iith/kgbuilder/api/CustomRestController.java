@@ -21,6 +21,14 @@ import in.ac.iith.kgbuilder.database.schema.nodes.FlowAction;
 import in.ac.iith.kgbuilder.database.schema.relations.HasActionType;
 import in.ac.iith.kgbuilder.database.repository.OpenFlowSwitchRepository;
 
+import in.ac.iith.kgbuilder.updatehandler.events.CreateFlowRuleEvent;
+import in.ac.iith.kgbuilder.updatehandler.events.CreateHostEvent;
+import in.ac.iith.kgbuilder.updatehandler.events.CreateLinkEvent;
+import in.ac.iith.kgbuilder.updatehandler.events.CreateSwitchEvent;
+import in.ac.iith.kgbuilder.updatehandler.events.DeleteFlowRuleEvent;
+import in.ac.iith.kgbuilder.updatehandler.events.DeleteSwitchEvent;
+import in.ac.iith.kgbuilder.updatehandler.events.DeleteLinkEvent;
+
 import in.ac.iith.kgbuilder.api.dto.flowrule.FlowRuleDTO;
 import in.ac.iith.kgbuilder.api.dto.flowrule.OFPAction;
 import in.ac.iith.kgbuilder.api.dto.link.HostDTO;
@@ -36,16 +44,13 @@ public class CustomRestController {
 
 	@PostMapping("/{datapathID}")
 	private ResponseEntity createSwitch(@PathVariable Long datapathID) {
-		if (this.switchOperations.existsById(datapathID)) {
-			return ResponseEntity.badRequest().build();
-		}
-		this.switchOperations.createSwitch(datapathID);
+		new CreateSwitchEvent(datapathID, switchOperations).execute();
 		return ResponseEntity.ok().build();
 	}
 
 	@DeleteMapping("/{datapathID}")
 	private ResponseEntity deleteSwitch(@PathVariable Long datapathID) {
-		this.switchOperations.deleteSwitch(datapathID);
+		new DeleteSwitchEvent(datapathID, switchOperations).execute();
 		return ResponseEntity.ok().build();
 	}
 
@@ -74,37 +79,11 @@ public class CustomRestController {
 		FlowAction flowAction = new FlowAction(hasActionTypes);
 		FlowRule flowRule = new FlowRule(flowMatch, flowAction);
 
-		if (!this.switchOperations.flowRuleExists(flowRule.getNodeID())) {
-
-			if (!this.switchOperations.flowMatchExists(flowMatch.getNodeID())) {
-				this.switchOperations.createFlowMatch(flowMatch.getNodeID());
-
-				for (MatchType matchType : flowMatch.getMatchTypes()) {
-					this.switchOperations.createMatchType(matchType.getMatchField(),
-							matchType.getMatchValue(), matchType.getNodeID(),
-							flowMatch.getNodeID());
-				}
-			}
-
-			if (!this.switchOperations.flowActionExists(flowAction.getNodeID())) {
-				this.switchOperations.createFlowAction(flowAction.getNodeID());
-
-				for (HasActionType hasActionType : flowAction.getHasActionTypes()) {
-					ActionType actionType = hasActionType.getActionType();
-					int order = hasActionType.getOrder();
-					this.switchOperations.createActionType(actionType.getActionType(),
-							actionType.getActionAttribute(),
-							actionType.getNodeID(), order, flowAction.getNodeID());
-				}
-			}
-
-			this.switchOperations.createFlowRule(flowRule.getNodeID(),
-					flowMatch.getNodeID(),
-					flowAction.getNodeID());
-		}
-
-		this.switchOperations.addFlowRuleToSwitch(datapathID, flowRuleDTO.priority(), tableID,
-				flowRule.getNodeID());
+		new CreateFlowRuleEvent(datapathID,
+				tableID,
+				flowRuleDTO.priority(),
+				flowRule,
+				this.switchOperations).execute();
 
 		return ResponseEntity.ok().build();
 	}
@@ -113,10 +92,6 @@ public class CustomRestController {
 	private ResponseEntity deleteFlowRule(@PathVariable Long datapathID, @PathVariable Long tableID,
 			@RequestBody FlowRuleDTO flowRuleDTO) {
 
-		if (!this.switchOperations.existsById(datapathID)) {
-			return ResponseEntity.badRequest().build();
-		}
-
 		HashSet<MatchType> matchTypes = new HashSet<>();
 		for (String matchFieldString : flowRuleDTO.oxm_fields().keySet()) {
 			matchTypes.add(new MatchType(matchFieldString,
@@ -124,20 +99,26 @@ public class CustomRestController {
 		}
 		FlowMatch flowMatch = new FlowMatch(matchTypes);
 
-		this.switchOperations.deleteFlowRuleFromSwitch(datapathID,
-				flowRuleDTO.priority(),
+		new DeleteFlowRuleEvent(datapathID,
 				tableID,
-				flowMatch.getNodeID());
+				flowRuleDTO.priority(),
+				flowMatch,
+				this.switchOperations).execute();
 
 		return ResponseEntity.ok().build();
 	}
 
 	@PostMapping("/links")
-	private ResponseEntity addLink(@RequestBody LinkDTO linkDTO) {
+	private ResponseEntity createLink(@RequestBody LinkDTO linkDTO) {
 		PortDTO src = linkDTO.src_port();
 		PortDTO dst = linkDTO.dst_port();
 
-		this.switchOperations.createLink(src.datapathID(), src.port_no(), dst.datapathID(), dst.port_no());
+		new CreateLinkEvent(src.datapathID(),
+				src.port_no(),
+				dst.datapathID(),
+				dst.port_no(),
+				this.switchOperations).execute();
+
 		return ResponseEntity.ok().build();
 	}
 
@@ -146,14 +127,18 @@ public class CustomRestController {
 		PortDTO src = linkDTO.src_port();
 		PortDTO dst = linkDTO.dst_port();
 
-		this.switchOperations.deleteLink(src.datapathID(), src.port_no(), dst.datapathID(), dst.port_no());
+		new DeleteLinkEvent(src.datapathID(),
+				src.port_no(),
+				dst.datapathID(),
+				dst.port_no(),
+				this.switchOperations).execute();
+
 		return ResponseEntity.ok().build();
 	}
 
 	@PostMapping("/hosts")
-	private ResponseEntity addHost(@RequestBody HostDTO hostDTO) {
-		this.switchOperations.createHost(hostDTO.mac_address(), hostDTO.port().datapathID(),
-				hostDTO.port().port_no());
+	private ResponseEntity createHost(@RequestBody HostDTO hostDTO) {
+		new CreateHostEvent(hostDTO, this.switchOperations).execute();
 		return ResponseEntity.ok().build();
 	}
 
