@@ -32,13 +32,13 @@ public class CustomRestController {
 
 	@PostMapping("/{datapathID}")
 	private ResponseEntity createSwitch(@PathVariable Long datapathID) {
-		new CreateSwitchEvent(datapathID, switchOperations).execute();
+		new CreateSwitchEvent(datapathID).execute(switchOperations);
 		return ResponseEntity.ok().build();
 	}
 
 	@DeleteMapping("/{datapathID}")
 	private ResponseEntity deleteSwitch(@PathVariable Long datapathID) {
-		new DeleteSwitchEvent(datapathID, switchOperations).execute();
+		new DeleteSwitchEvent(datapathID).execute(switchOperations);
 		return ResponseEntity.ok().build();
 	}
 
@@ -50,10 +50,9 @@ public class CustomRestController {
 				.datapathID(datapathID)
 				.tableID(tableID)
 				.priority(flowRuleDTO.priority())
-				.flowRuleDTO(flowRuleDTO)
-				.switchOperations(switchOperations).build();
+				.flowRuleDTO(flowRuleDTO).build();
 
-		event.execute();
+		event.execute(switchOperations);
 
 		return ResponseEntity.ok().build();
 	}
@@ -67,29 +66,28 @@ public class CustomRestController {
 				.tableID(tableID)
 				.priority(flowRuleDTO.priority())
 				.flowRuleDTO(flowRuleDTO)
-				.switchOperations(switchOperations)
 				.build();
 
-		event.execute();
+		event.execute(switchOperations);
 
 		return ResponseEntity.ok().build();
 	}
 
 	@PostMapping("/links")
 	private ResponseEntity createLink(@RequestBody LinkDTO linkDTO) {
-		new CreateLinkEvent(linkDTO, this.switchOperations).execute();
+		new CreateLinkEvent(linkDTO).execute(switchOperations);
 		return ResponseEntity.ok().build();
 	}
 
 	@DeleteMapping("/links")
 	private ResponseEntity deleteLink(@RequestBody LinkDTO linkDTO) {
-		new DeleteLinkEvent(linkDTO, this.switchOperations).execute();
+		new DeleteLinkEvent(linkDTO).execute(switchOperations);
 		return ResponseEntity.ok().build();
 	}
 
 	@PostMapping("/hosts")
 	private ResponseEntity createHost(@RequestBody HostDTO hostDTO) {
-		new CreateHostEvent(hostDTO, this.switchOperations).execute();
+		new CreateHostEvent(hostDTO).execute(switchOperations);
 		return ResponseEntity.ok().build();
 	}
 
