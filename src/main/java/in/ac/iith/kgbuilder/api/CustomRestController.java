@@ -10,15 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import in.ac.iith.kgbuilder.database.repository.OpenFlowSwitchRepository;
-
-import in.ac.iith.kgbuilder.updatehandler.events.CreateFlowRuleEvent;
-import in.ac.iith.kgbuilder.updatehandler.events.CreateHostEvent;
-import in.ac.iith.kgbuilder.updatehandler.events.CreateLinkEvent;
-import in.ac.iith.kgbuilder.updatehandler.events.CreateSwitchEvent;
-import in.ac.iith.kgbuilder.updatehandler.events.DeleteFlowRuleEvent;
-import in.ac.iith.kgbuilder.updatehandler.events.DeleteSwitchEvent;
-import in.ac.iith.kgbuilder.updatehandler.events.DeleteLinkEvent;
-
+import in.ac.iith.kgbuilder.updatehandler.events.*;
 import in.ac.iith.kgbuilder.api.dto.flowrule.FlowRuleDTO;
 import in.ac.iith.kgbuilder.api.dto.link.HostDTO;
 import in.ac.iith.kgbuilder.api.dto.link.LinkDTO;

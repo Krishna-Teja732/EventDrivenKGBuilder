@@ -50,7 +50,7 @@ public interface OpenFlowSwitchRepository extends Neo4jRepository<OpenFlowSwitch
 	/**
 	 * Checks if a FlowRule node with given ID exists
 	 */
-	@Query("RETURN EXISTS {(:FlowRule {nodeID: $flowRuleNodeID})} as predicate")
+	@Query("RETURN EXISTS {(:FlowRule {nodeID: $flowRuleNodeID})}")
 	public Boolean flowRuleExists(String flowRuleNodeID);
 
 	/**
@@ -119,9 +119,9 @@ public interface OpenFlowSwitchRepository extends Neo4jRepository<OpenFlowSwitch
 	 * Creates ConnectedToSwitch relation from src switch to dst switch. This does
 	 * not create the relation if either one of the switches does not exist
 	 */
-	@Query("MATCH (src:OpenFlowSwitch {datapathID: $src_dpid}) where src is not null\n"
-			+ "MATCH (dst:OpenFlowSwitch {datapathID: $dst_dpid}) where dst is not null\n"
-			+ "MERGE (src)-[:ConnectedToSwitch {src_port: $src_port, dst_port: $dst_port}]->(dst)")
+	@Query("MERGE (src:OpenFlowSwitch {datapathID: $src_dpid})\n"
+			+ "MERGE (dst:OpenFlowSwitch {datapathID: $dst_dpid})\n"
+			+ "MERGE (src)-[link:ConnectedToSwitch {src_port: $src_port, dst_port: $dst_port}]->(dst)")
 	public void createLink(Long src_dpid, Long src_port, Long dst_dpid, Long dst_port);
 
 	/*
