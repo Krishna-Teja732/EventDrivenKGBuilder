@@ -13,6 +13,7 @@ import in.ac.iith.kgbuilder.database.schema.nodes.ActionType;
 import in.ac.iith.kgbuilder.database.schema.nodes.FlowAction;
 import in.ac.iith.kgbuilder.database.schema.nodes.FlowRule;
 import in.ac.iith.kgbuilder.database.schema.relations.HasActionType;
+import in.ac.iith.kgbuilder.database.repository.OpenFlowSwitchRepository;
 
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
@@ -24,6 +25,7 @@ abstract class FlowRuleEvent implements Event {
 	protected Long tableID;
 	protected int priority;
 	protected FlowRuleDTO flowRuleDTO;
+	protected OpenFlowSwitchRepository switchOperations;
 
 	public FlowRule mapDTOtoFlowRule() {
 		HashSet<MatchType> matchTypes = new HashSet<>();

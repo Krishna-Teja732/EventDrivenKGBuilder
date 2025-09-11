@@ -40,7 +40,7 @@ public class CustomRestController {
 
 	@PostMapping("/{datapathID}")
 	private ResponseEntity createSwitch(@PathVariable Long datapathID) {
-		Event event = new CreateSwitchEvent(datapathID);
+		Event event = new CreateSwitchEvent(datapathID, switchOperations);
 		ArrayBlockingQueue<Event> queue = eventQueues.getOrDefault(datapathID,
 				new ArrayBlockingQueue<>(queueCapacity, queueIsFair));
 		this.eventQueues.putIfAbsent(datapathID, queue);
@@ -49,7 +49,7 @@ public class CustomRestController {
 
 	@DeleteMapping("/{datapathID}")
 	private ResponseEntity deleteSwitch(@PathVariable Long datapathID) {
-		Event event = new DeleteSwitchEvent(datapathID);
+		Event event = new DeleteSwitchEvent(datapathID, switchOperations);
 		ArrayBlockingQueue<Event> queue = eventQueues.get(datapathID);
 		return pushEventToQueue(queue, event);
 	}
@@ -63,7 +63,8 @@ public class CustomRestController {
 				.datapathID(datapathID)
 				.tableID(tableID)
 				.priority(flowRuleDTO.priority())
-				.flowRuleDTO(flowRuleDTO).build();
+				.flowRuleDTO(flowRuleDTO)
+				.switchOperations(switchOperations).build();
 		ArrayBlockingQueue<Event> queue = eventQueues.get(datapathID);
 		return pushEventToQueue(queue, event);
 	}
@@ -78,6 +79,7 @@ public class CustomRestController {
 				.tableID(tableID)
 				.priority(flowRuleDTO.priority())
 				.flowRuleDTO(flowRuleDTO)
+				.switchOperations(switchOperations)
 				.build();
 		ArrayBlockingQueue<Event> queue = eventQueues.get(datapathID);
 		return pushEventToQueue(queue, event);
@@ -85,21 +87,21 @@ public class CustomRestController {
 
 	@PostMapping("/links")
 	private ResponseEntity createLink(@RequestBody LinkDTO linkDTO) {
-		Event event = new CreateLinkEvent(linkDTO);
+		Event event = new CreateLinkEvent(linkDTO, switchOperations);
 		ArrayBlockingQueue<Event> queue = eventQueues.get(linkDTO.src_port().datapathID());
 		return pushEventToQueue(queue, event);
 	}
 
 	@DeleteMapping("/links")
 	private ResponseEntity deleteLink(@RequestBody LinkDTO linkDTO) {
-		Event event = new DeleteLinkEvent(linkDTO);
+		Event event = new DeleteLinkEvent(linkDTO, switchOperations);
 		ArrayBlockingQueue<Event> queue = eventQueues.get(linkDTO.src_port().datapathID());
 		return pushEventToQueue(queue, event);
 	}
 
 	@PostMapping("/hosts")
 	private ResponseEntity createHost(@RequestBody HostDTO hostDTO) {
-		Event event = new CreateHostEvent(hostDTO);
+		Event event = new CreateHostEvent(hostDTO, switchOperations);
 		ArrayBlockingQueue<Event> queue = eventQueues.get(hostDTO.port().datapathID());
 		return pushEventToQueue(queue, event);
 	}
