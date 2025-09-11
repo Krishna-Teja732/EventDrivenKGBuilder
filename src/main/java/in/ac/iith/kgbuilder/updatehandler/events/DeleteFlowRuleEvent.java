@@ -9,7 +9,7 @@ import lombok.experimental.SuperBuilder;
 public class DeleteFlowRuleEvent extends FlowRuleEvent {
 
 	@Override
-	public void execute() {
+	public void run() {
 		FlowRule flowRule = this.mapDTOtoFlowRule();
 		FlowMatch flowMatch = flowRule.getFlowMatch();
 		this.switchOperations.deleteFlowRuleFromSwitch(datapathID,

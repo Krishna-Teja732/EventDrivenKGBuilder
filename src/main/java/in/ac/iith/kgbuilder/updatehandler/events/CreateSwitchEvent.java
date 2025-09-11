@@ -10,7 +10,7 @@ public class CreateSwitchEvent implements Event {
 	private OpenFlowSwitchRepository switchOperations;
 
 	@Override
-	public void execute() {
+	public void run() {
 		if (this.switchOperations.existsById(datapathID)) {
 			return;
 		}

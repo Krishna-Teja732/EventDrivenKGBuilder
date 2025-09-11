@@ -13,7 +13,7 @@ public class CreateHostEvent implements Event {
 	private OpenFlowSwitchRepository switchOperations;
 
 	@Override
-	public void execute() {
+	public void run() {
 		this.switchOperations.createHost(
 				hostDTO.mac_address(),
 				hostDTO.port().datapathID(),

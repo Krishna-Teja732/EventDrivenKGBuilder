@@ -11,7 +11,7 @@ public class DeleteSwitchEvent implements Event {
 	private OpenFlowSwitchRepository switchOperations;
 
 	@Override
-	public void execute() {
+	public void run() {
 		this.switchOperations.deleteSwitch(datapathID);
 	}
 }

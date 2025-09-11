@@ -13,7 +13,7 @@ import lombok.experimental.SuperBuilder;
 public class CreateFlowRuleEvent extends FlowRuleEvent {
 
 	@Override
-	public void execute() {
+	public void run() {
 		FlowRule flowRule = this.mapDTOtoFlowRule();
 		FlowMatch flowMatch = flowRule.getFlowMatch();
 		FlowAction flowAction = flowRule.getFlowAction();

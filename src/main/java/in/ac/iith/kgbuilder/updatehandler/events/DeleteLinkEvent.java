@@ -12,7 +12,7 @@ public class DeleteLinkEvent implements Event {
 	private OpenFlowSwitchRepository switchOperations;
 
 	@Override
-	public void execute() {
+	public void run() {
 		PortDTO src = linkDTO.src_port();
 		PortDTO dst = linkDTO.dst_port();
 
