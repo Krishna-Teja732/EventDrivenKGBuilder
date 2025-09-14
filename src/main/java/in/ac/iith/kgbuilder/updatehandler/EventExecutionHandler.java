@@ -1,0 +1,70 @@
+package in.ac.iith.kgbuilder.updatehandler;
+
+import java.util.List;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import in.ac.iith.kgbuilder.updatehandler.events.Event;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+
+@Service
+public class EventExecutionHandler {
+
+	@Autowired
+	private EventScheduler scheduler;
+
+	private final Logger logger = LoggerFactory.getLogger(this.getClass());
+
+	private final int threadCount = Runtime.getRuntime().availableProcessors();
+
+	private final String threadNamePrefix = this.getClass().getSimpleName() + "-thread-";
+
+	private EventExecutionThread[] threadGroup = new EventExecutionThread[threadCount];
+
+	public EventExecutionHandler() {
+		for (int threadNum = 1; threadNum <= threadCount; threadNum++) {
+			threadGroup[threadNum - 1] = new EventExecutionThread(threadNamePrefix + threadNum);
+		}
+	}
+
+	private class EventExecutionThread extends Thread {
+		private EventScheduler scheduler;
+
+		public EventExecutionThread(String name) {
+			super(name);
+		}
+
+		public void setScheduler(EventScheduler scheduler) {
+			this.scheduler = scheduler;
+		}
+
+		@Override
+		public void run() {
+			while (true) {
+				List<Event> events;
+				try {
+					events = scheduler.popEvents();
+				} catch (InterruptedException exception) {
+					logger.error("Thread interrupted when processing events", exception);
+					break;
+				}
+				for (Event event : events) {
+					event.run();
+				}
+			}
+		}
+	}
+
+	@PostConstruct
+	private void startThreads() {
+		for (EventExecutionThread thread : threadGroup) {
+			thread.setScheduler(scheduler);
+			thread.start();
+		}
+	}
+
+}

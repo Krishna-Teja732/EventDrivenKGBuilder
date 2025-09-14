@@ -32,8 +32,8 @@
 - [x] Topology update: Add host to switch links
 - [ ] Compute Match ID with certain order (currently uses order in the set to compute the ID)
 - [ ] Check if Host access switch changes are reflected
-- [ ] Create queues to add events (Might require a custom priority queue impl)
-- [ ] Poll events from queue and process them 
+- [x] Create queues to add events (Might require a custom priority queue impl)
+- [x] Poll events from queue and process them 
 
 - [ ] Create Constraints/indexes for nodes and realtions
 - [ ] Reset DB on startup
@@ -42,5 +42,5 @@
 
 - [ ] Check solution in geant and abilene topo
 - [ ] Update mininet topo in runtime
-- [ ] Create Application from existing implementation
+- [x] Create Application from existing implementation
 - [x] Fix: Controller does not update /topology/hosts when a host leaves: Current there is no method to know if a host left network or is inactive
