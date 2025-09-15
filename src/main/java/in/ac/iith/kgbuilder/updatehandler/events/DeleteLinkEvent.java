@@ -4,18 +4,19 @@ import in.ac.iith.kgbuilder.api.dto.link.LinkDTO;
 import in.ac.iith.kgbuilder.api.dto.link.PortDTO;
 import in.ac.iith.kgbuilder.database.repository.OpenFlowSwitchRepository;
 
-import lombok.AllArgsConstructor;
-
-@AllArgsConstructor
-public class DeleteLinkEvent implements Event {
+public class DeleteLinkEvent extends Event {
 	private LinkDTO linkDTO;
-	private OpenFlowSwitchRepository switchOperations;
+
+	public DeleteLinkEvent(Long datapathID, LinkDTO linkDTO) {
+		super(datapathID);
+		this.linkDTO = linkDTO;
+	}
 
 	@Override
-	public void run() {
+	public void run(OpenFlowSwitchRepository switchRepository) {
 		PortDTO src = linkDTO.src_port();
 		PortDTO dst = linkDTO.dst_port();
 
-		this.switchOperations.deleteLink(src.datapathID(), src.port_no(), dst.datapathID(), dst.port_no());
+		switchRepository.deleteLink(src.datapathID(), src.port_no(), dst.datapathID(), dst.port_no());
 	}
 }

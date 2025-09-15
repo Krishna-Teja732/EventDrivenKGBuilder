@@ -3,18 +3,18 @@ package in.ac.iith.kgbuilder.updatehandler.events;
 import in.ac.iith.kgbuilder.api.dto.link.HostDTO;
 import in.ac.iith.kgbuilder.database.repository.OpenFlowSwitchRepository;
 
-import lombok.AllArgsConstructor;
-
-@AllArgsConstructor
-public class CreateHostEvent implements Event {
+public class CreateHostEvent extends Event {
 
 	private HostDTO hostDTO;
 
-	private OpenFlowSwitchRepository switchOperations;
+	public CreateHostEvent(Long datapathID, HostDTO hostDTO) {
+		super(datapathID);
+		this.hostDTO = hostDTO;
+	}
 
 	@Override
-	public void run() {
-		this.switchOperations.createHost(
+	public void run(OpenFlowSwitchRepository switchRepository) {
+		switchRepository.createHost(
 				hostDTO.mac_address(),
 				hostDTO.port().datapathID(),
 				hostDTO.port().port_no());

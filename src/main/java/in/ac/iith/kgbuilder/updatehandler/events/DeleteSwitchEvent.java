@@ -2,16 +2,15 @@ package in.ac.iith.kgbuilder.updatehandler.events;
 
 import in.ac.iith.kgbuilder.database.repository.OpenFlowSwitchRepository;
 
-import lombok.AllArgsConstructor;
+public class DeleteSwitchEvent extends Event {
 
-@AllArgsConstructor
-public class DeleteSwitchEvent implements Event {
-	private Long datapathID;
-
-	private OpenFlowSwitchRepository switchOperations;
+	public DeleteSwitchEvent(Long datapathID) {
+		super(datapathID);
+	}
 
 	@Override
-	public void run() {
-		this.switchOperations.deleteSwitch(datapathID);
+	public void run(OpenFlowSwitchRepository switchRepository) {
+		switchRepository.deleteSwitch(datapathID);
 	}
+
 }

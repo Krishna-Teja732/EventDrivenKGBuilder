@@ -1,16 +1,16 @@
 package in.ac.iith.kgbuilder.updatehandler;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.HashMap;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
 
 import in.ac.iith.kgbuilder.updatehandler.events.Event;
 
@@ -43,10 +43,10 @@ public class EventScheduler {
 		}
 	}
 
-	public void pushEvent(Long datapathID, Event event) throws NullPointerException, InterruptedException {
+	public void pushEvent(Event event) throws NullPointerException, InterruptedException {
 		lock.lock();
 		try {
-			LinkedList<Event> queue = eventQueueMap.get(datapathID);
+			LinkedList<Event> queue = eventQueueMap.get(event.getDatapathID());
 			queue.addLast(event);
 			if (queue.size() == 1) {
 				scheduleList.addLast(queue);

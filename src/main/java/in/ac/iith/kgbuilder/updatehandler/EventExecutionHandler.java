@@ -4,18 +4,21 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import in.ac.iith.kgbuilder.updatehandler.events.Event;
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
+import in.ac.iith.kgbuilder.database.repository.OpenFlowSwitchRepository;
 
 @Service
 public class EventExecutionHandler {
 
 	@Autowired
 	private EventScheduler scheduler;
+
+	@Autowired
+	private OpenFlowSwitchRepository openFlowSwitchRepository;
 
 	private final Logger logger = LoggerFactory.getLogger(this.getClass());
 
@@ -53,7 +56,7 @@ public class EventExecutionHandler {
 					break;
 				}
 				for (Event event : events) {
-					event.run();
+					event.run(openFlowSwitchRepository);
 				}
 			}
 		}

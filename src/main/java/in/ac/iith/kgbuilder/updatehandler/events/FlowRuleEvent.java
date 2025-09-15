@@ -15,17 +15,17 @@ import in.ac.iith.kgbuilder.database.schema.nodes.FlowRule;
 import in.ac.iith.kgbuilder.database.schema.relations.HasActionType;
 import in.ac.iith.kgbuilder.database.repository.OpenFlowSwitchRepository;
 
-import lombok.NoArgsConstructor;
-import lombok.experimental.SuperBuilder;
-
-@SuperBuilder
-@NoArgsConstructor
-abstract class FlowRuleEvent implements Event {
-	protected Long datapathID;
+abstract class FlowRuleEvent extends Event {
 	protected Long tableID;
 	protected int priority;
 	protected FlowRuleDTO flowRuleDTO;
-	protected OpenFlowSwitchRepository switchOperations;
+
+	public FlowRuleEvent(Long datapathID, Long tableID, int priority, FlowRuleDTO flowRuleDTO) {
+		super(datapathID);
+		this.tableID = tableID;
+		this.priority = priority;
+		this.flowRuleDTO = flowRuleDTO;
+	}
 
 	public FlowRule mapDTOtoFlowRule() {
 		HashSet<MatchType> matchTypes = new HashSet<>();

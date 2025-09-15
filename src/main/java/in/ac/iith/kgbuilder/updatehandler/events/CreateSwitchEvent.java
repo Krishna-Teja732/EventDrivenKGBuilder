@@ -1,19 +1,18 @@
 package in.ac.iith.kgbuilder.updatehandler.events;
 
 import in.ac.iith.kgbuilder.database.repository.OpenFlowSwitchRepository;
-import lombok.AllArgsConstructor;
 
-@AllArgsConstructor
-public class CreateSwitchEvent implements Event {
-	private Long datapathID;
+public class CreateSwitchEvent extends Event {
 
-	private OpenFlowSwitchRepository switchOperations;
+	public CreateSwitchEvent(Long datapathID) {
+		super(datapathID);
+	}
 
 	@Override
-	public void run() {
-		if (this.switchOperations.existsById(datapathID)) {
+	public void run(OpenFlowSwitchRepository switchRepository) {
+		if (switchRepository.existsById(datapathID)) {
 			return;
 		}
-		this.switchOperations.createSwitch(datapathID);
+		switchRepository.createSwitch(datapathID);
 	}
 }
