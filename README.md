@@ -30,10 +30,21 @@
 - [x] Add custom relationID/or create constraints to remove duplicate relations: This could be a version issue ([ref](https://github.com/spring-projects/spring-data-neo4j/issues/2779)) (Related: hasFlowAction will be duplicate if the flow rule exists and is added to switch)
 - [x] Topology update: Add switch to switch links
 - [x] Topology update: Add host to switch links
-- [ ] Compute Match ID with certain order (currently uses order in the set to compute the ID)
+- [ ] Use SHA256 hashing for nodeID
+    - [ ] Compute Match nodeID with certain order (currently uses order in the set to compute the ID)
 - [ ] Check if Host access switch changes are reflected
 - [x] Create queues to add events (Might require a custom priority queue impl)
 - [x] Poll events from queue and process them 
+- [ ] Fix: Delete Flow Rule relation fails due to dead lock [ref](https://neo4j.com/developer/kb/explanation-of-error-deadlockdetectedexception-forseticlient-0-cant-acquire-exclusivelock/)
+- [ ] Add event logging
+    - [ ] Event creation
+    - [ ] Event processing 
+    - [ ] Neo4j transactions
+- [ ] Add metrics
+    - [ ] Event creation rate
+    - [ ] Event processing rate
+    - [ ] Queue size
+    - [ ] Event processing time
 
 - [ ] Create Constraints/indexes for nodes and realtions
 - [ ] Reset DB on startup
