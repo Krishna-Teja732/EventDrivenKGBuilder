@@ -62,7 +62,7 @@ public class EventExecutionHandler {
 					logger.error("Thread interrupted when processing events", exception);
 					break;
 				} finally {
-					scheduler.scheduleQueue(queueID);
+					scheduler.resumeSchedule(queueID);
 				}
 
 			}

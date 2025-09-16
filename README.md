@@ -35,7 +35,9 @@
 - [ ] Check if Host access switch changes are reflected
 - [x] Create queues to add events (Might require a custom priority queue impl)
 - [x] Poll events from queue and process them 
-- [ ] Fix: Delete Flow Rule relation fails due to dead lock [ref](https://neo4j.com/developer/kb/explanation-of-error-deadlockdetectedexception-forseticlient-0-cant-acquire-exclusivelock/)
+- [x] Fix: Delete Flow Rule relation fails due to dead lock [ref](https://neo4j.com/developer/kb/explanation-of-error-deadlockdetectedexception-forseticlient-0-cant-acquire-exclusivelock/)
+- [x] Fix: EventScheduler does not use the value scheduler.isFair in application.properties. The @Value field is injected postconstruction of obj 
+- [x] Fix: EventScheduler.scheduleQueue does not check if the queue is empty
 - [ ] Add event logging
     - [ ] Event creation
     - [ ] Event processing 

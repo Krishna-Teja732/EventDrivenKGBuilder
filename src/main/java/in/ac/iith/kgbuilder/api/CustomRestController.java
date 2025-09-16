@@ -14,7 +14,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import in.ac.iith.kgbuilder.api.dto.link.HostDTO;
 import in.ac.iith.kgbuilder.api.dto.link.LinkDTO;
 import in.ac.iith.kgbuilder.api.dto.flowrule.FlowRuleDTO;
-import in.ac.iith.kgbuilder.database.repository.OpenFlowSwitchRepository;
 import in.ac.iith.kgbuilder.updatehandler.EventScheduler;
 import in.ac.iith.kgbuilder.updatehandler.events.*;
 
@@ -30,13 +29,8 @@ public class CustomRestController {
 	@PostMapping("/{datapathID}")
 	private ResponseEntity createSwitch(@PathVariable Long datapathID) {
 		Event event = new CreateSwitchEvent(datapathID);
-		try {
-			eventScheduler.createEventQueue(datapathID, event);
-		} catch (InterruptedException exception) {
-			logger.warn("Creating event queue for switch was interrupted", exception);
-			return ResponseEntity.internalServerError().build();
-		}
-		return ResponseEntity.ok().build();
+		eventScheduler.createEventQueue(datapathID);
+		return pushEventHelper(event);
 	}
 
 	@DeleteMapping("/{datapathID}")
@@ -85,11 +79,6 @@ public class CustomRestController {
 		try {
 			eventScheduler.pushEvent(event.getDatapathID(), event);
 			logger.debug("{} created ID:{} ", event.getClass().getSimpleName(), event.getEventID());
-		} catch (InterruptedException exception) {
-			this.logger.error("Adding {} to queue interrupted",
-					event.getClass().getSimpleName(),
-					exception);
-			return ResponseEntity.internalServerError().build();
 		} catch (NullPointerException exception) {
 			this.logger.warn("Event queue does not exist", exception);
 			return ResponseEntity.badRequest()

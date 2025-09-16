@@ -4,8 +4,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.HashMap;
 import java.util.LinkedList;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,84 +19,61 @@ import in.ac.iith.kgbuilder.updatehandler.events.Event;
 
 @Service
 public class EventScheduler {
-	@Value("${scheduler.isFair}")
-	private boolean lockIsFair;
+	private final EventQueueMap eventQueueMap;
 
-	private HashMap<Long, EventQueue> eventQueueMap = new HashMap<>();
+	private final Schedule schedule;
 
-	private LinkedList<EventQueue> scheduleList = new LinkedList<>();
+	private final Logger logger;
 
-	private final ReentrantLock lock = new ReentrantLock(lockIsFair);
-
-	private final Condition nonEmptySchedule = lock.newCondition();
-
-	private final Logger logger = LoggerFactory.getLogger(this.getClass());
-
-	public void createEventQueue(Long queueID, Event event) throws InterruptedException {
-		EventQueue queue = new EventQueue(queueID);
-		lock.lock();
-		try {
-			if (eventQueueMap.containsKey(queueID)) {
-				return;
-			}
-			eventQueueMap.put(queueID, queue);
-			queue.events.addLast(event);
-			scheduleList.addLast(queue);
-			nonEmptySchedule.signal();
-		} finally {
-			lock.unlock();
-		}
+	public EventScheduler(@Value("${scheduler.isFair}") boolean lockIsFair) {
+		this.eventQueueMap = new EventQueueMap(lockIsFair);
+		this.schedule = new Schedule(lockIsFair);
+		this.logger = LoggerFactory.getLogger(this.getClass());
 	}
 
-	public void pushEvent(Long queueID, Event event) throws NullPointerException, InterruptedException {
-		lock.lock();
-		try {
-			EventQueue queue = eventQueueMap.get(queueID);
-			queue.events.addLast(event);
-		} finally {
-			lock.unlock();
-		}
+	public void createEventQueue(Long queueID) {
+		EventQueue queue = new EventQueue(queueID);
+		eventQueueMap.put(queueID, queue);
+	}
+
+	public void pushEvent(Long queueID, Event event) {
+		EventQueue eventQueue = eventQueueMap.get(queueID);
+		eventQueue.addEvent(event);
+		schedule.add(eventQueue);
 	}
 
 	public Pair<Long, List<Event>> popEvents() throws InterruptedException {
-		List<Event> events = new LinkedList<>();
-		Long queueID = null;
-		lock.lock();
-		try {
-			while (scheduleList.isEmpty()) {
-				nonEmptySchedule.await();
-			}
-			EventQueue eventQueue = scheduleList.removeFirst();
-			queueID = eventQueue.queueID;
-			events.addAll(eventQueue.events);
-			eventQueue.events.clear();
-		} finally {
-			lock.unlock();
-		}
-		return Pair.of(queueID, events);
+		EventQueue eventQueue = schedule.remove();
+		Long queueID = eventQueue.queueID;
+		return Pair.of(queueID, eventQueue.removeAllEvents());
 	}
 
-	public void scheduleQueue(Long queueID) {
-		lock.lock();
-		try {
-			EventQueue eventQueue = eventQueueMap.get(queueID);
-			if (eventQueue == null) {
-				return;
-			}
-			scheduleList.addLast(eventQueue);
-			nonEmptySchedule.signal();
-		} finally {
-			lock.unlock();
-		}
+	public void resumeSchedule(Long queueID) {
+		EventQueue eventQueue = eventQueueMap.get(queueID);
+		schedule.setSchedulabeAndAddQueue(eventQueue);
 	}
 
 	private class EventQueue {
-		public final Long queueID;
-		public final LinkedList<Event> events;
+		final Long queueID;
+		final LinkedBlockingQueue<Event> events;
+		boolean isSchedulable;
+		boolean isScheduled;
 
 		public EventQueue(Long queueID) {
 			this.queueID = queueID;
-			this.events = new LinkedList<>();
+			this.events = new LinkedBlockingQueue<>();
+			this.isSchedulable = true;
+			this.isScheduled = false;
+		}
+
+		public void addEvent(Event event) {
+			this.events.add(event);
+		}
+
+		public List<Event> removeAllEvents() {
+			List<Event> result = new LinkedList<>();
+			this.events.drainTo(result);
+			return result;
 		}
 
 		@Override
@@ -111,4 +90,93 @@ public class EventScheduler {
 			return Objects.hash(queueID);
 		}
 	}
+
+	private class EventQueueMap {
+		final HashMap<Long, EventQueue> map;
+
+		final ReentrantReadWriteLock mapLock;
+
+		public EventQueueMap(boolean lockIsFair) {
+			mapLock = new ReentrantReadWriteLock(lockIsFair);
+			map = new HashMap<>();
+		}
+
+		public EventQueue get(Long queueID) {
+			mapLock.readLock().lock();
+			try {
+				return map.get(queueID);
+			} finally {
+				mapLock.readLock().unlock();
+			}
+		}
+
+		public void put(Long queueID, EventQueue eventQueue) {
+			mapLock.writeLock().lock();
+			try {
+				if (map.containsKey(queueID)) {
+					return;
+				}
+				map.put(queueID, eventQueue);
+			} finally {
+				mapLock.writeLock().unlock();
+			}
+		}
+	}
+
+	private class Schedule {
+		final LinkedList<EventQueue> scheduleQueue = new LinkedList<>();
+
+		final ReentrantLock scheduleLock;
+
+		final Condition nonEmptySchedule;
+
+		public Schedule(boolean lockIsFair) {
+			scheduleLock = new ReentrantLock(lockIsFair);
+			nonEmptySchedule = scheduleLock.newCondition();
+		}
+
+		public void add(EventQueue eventQueue) {
+			if (eventQueue == null
+					|| !eventQueue.isSchedulable
+					|| eventQueue.events.isEmpty()
+					|| eventQueue.isScheduled) {
+				return;
+			}
+			scheduleLock.lock();
+			try {
+				scheduleQueue.addLast(eventQueue);
+				eventQueue.isScheduled = true;
+				nonEmptySchedule.signal();
+			} finally {
+				scheduleLock.unlock();
+			}
+		}
+
+		public void setSchedulabeAndAddQueue(EventQueue eventQueue) {
+			scheduleLock.lock();
+			try {
+				eventQueue.isSchedulable = true;
+				add(eventQueue);
+			} finally {
+				scheduleLock.unlock();
+			}
+		}
+
+		public EventQueue remove() throws InterruptedException {
+			EventQueue eventQueue;
+			scheduleLock.lock();
+			try {
+				while (scheduleQueue.isEmpty()) {
+					nonEmptySchedule.await();
+				}
+				eventQueue = scheduleQueue.removeFirst();
+				eventQueue.isScheduled = false;
+				eventQueue.isSchedulable = false;
+			} finally {
+				scheduleLock.unlock();
+			}
+			return eventQueue;
+		}
+	}
+
 }
