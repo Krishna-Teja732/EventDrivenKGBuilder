@@ -5,6 +5,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import jakarta.annotation.PostConstruct;
+import org.springframework.data.util.Pair;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -49,15 +50,21 @@ public class EventExecutionHandler {
 		public void run() {
 			while (true) {
 				List<Event> events;
+				Long queueID = null;
 				try {
-					events = scheduler.popEvents();
+					Pair<Long, List<Event>> result = scheduler.popEvents();
+					queueID = result.getFirst();
+					events = result.getSecond();
+					for (Event event : events) {
+						event.run(openFlowSwitchRepository);
+					}
 				} catch (InterruptedException exception) {
 					logger.error("Thread interrupted when processing events", exception);
 					break;
+				} finally {
+					scheduler.scheduleQueue(queueID);
 				}
-				for (Event event : events) {
-					event.run(openFlowSwitchRepository);
-				}
+
 			}
 		}
 	}

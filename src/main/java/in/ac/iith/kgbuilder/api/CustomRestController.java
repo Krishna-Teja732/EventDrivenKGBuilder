@@ -31,12 +31,12 @@ public class CustomRestController {
 	private ResponseEntity createSwitch(@PathVariable Long datapathID) {
 		Event event = new CreateSwitchEvent(datapathID);
 		try {
-			eventScheduler.createEventQueue(datapathID);
+			eventScheduler.createEventQueue(datapathID, event);
 		} catch (InterruptedException exception) {
 			logger.warn("Creating event queue for switch was interrupted", exception);
 			return ResponseEntity.internalServerError().build();
 		}
-		return pushEventHelper(event);
+		return ResponseEntity.ok().build();
 	}
 
 	@DeleteMapping("/{datapathID}")
@@ -83,8 +83,8 @@ public class CustomRestController {
 
 	private ResponseEntity pushEventHelper(Event event) {
 		try {
-			eventScheduler.pushEvent(event);
-			logger.info("{} created ID:{} ", event.getClass().getSimpleName(), event.getEventID());
+			eventScheduler.pushEvent(event.getDatapathID(), event);
+			logger.debug("{} created ID:{} ", event.getClass().getSimpleName(), event.getEventID());
 		} catch (InterruptedException exception) {
 			this.logger.error("Adding {} to queue interrupted",
 					event.getClass().getSimpleName(),
