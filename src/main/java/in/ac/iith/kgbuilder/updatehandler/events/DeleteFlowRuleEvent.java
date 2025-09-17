@@ -16,7 +16,7 @@ public class DeleteFlowRuleEvent extends FlowRuleEvent {
 
 	@Override
 	public void run(OpenFlowSwitchRepository switchRepository) {
-		FlowRule flowRule = this.mapDTOtoFlowRule();
+		FlowRule flowRule = this.mapToFlowRule();
 		FlowMatch flowMatch = flowRule.getFlowMatch();
 		switchRepository.deleteFlowRuleFromSwitch(datapathID,
 				priority,

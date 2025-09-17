@@ -20,7 +20,7 @@ public class CreateFlowRuleEvent extends FlowRuleEvent {
 
 	@Override
 	public void run(OpenFlowSwitchRepository switchRepository) {
-		FlowRule flowRule = this.mapDTOtoFlowRule();
+		FlowRule flowRule = this.mapToFlowRule();
 		FlowMatch flowMatch = flowRule.getFlowMatch();
 		FlowAction flowAction = flowRule.getFlowAction();
 

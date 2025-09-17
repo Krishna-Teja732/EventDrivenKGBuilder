@@ -27,7 +27,7 @@ abstract class FlowRuleEvent extends Event {
 		this.flowRuleDTO = flowRuleDTO;
 	}
 
-	public FlowRule mapDTOtoFlowRule() {
+	public FlowRule mapToFlowRule() {
 		HashSet<MatchType> matchTypes = new HashSet<>();
 		for (String matchFieldString : flowRuleDTO.oxm_fields().keySet()) {
 			MatchType matchType = new MatchType(matchFieldString,
@@ -41,7 +41,6 @@ abstract class FlowRuleEvent extends Event {
 			iterator = flowRuleDTO.ofpInstructions().getFirst()
 					.ofpInstructionActions()
 					.ofpAction().listIterator();
-
 		}
 		while (iterator.hasNext()) {
 			int order = iterator.nextIndex();

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.HashMap;
 import java.util.LinkedList;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
@@ -36,7 +37,7 @@ public class EventScheduler {
 		eventQueueMap.put(queueID, queue);
 	}
 
-	public void pushEvent(Long queueID, Event event) {
+	public void pushEvent(Long queueID, Event event) throws InterruptedException {
 		EventQueue eventQueue = eventQueueMap.get(queueID);
 		eventQueue.addEvent(event);
 		schedule.add(eventQueue);
@@ -66,8 +67,11 @@ public class EventScheduler {
 			this.isScheduled = false;
 		}
 
-		public void addEvent(Event event) {
-			this.events.add(event);
+		public void addEvent(Event event) throws InterruptedException {
+			if (!this.events.offer(event, 2, TimeUnit.SECONDS)) {
+				logger.error("Cannot Add {}: {} to the event queue. Queue is already full",
+						event.getClass().getSimpleName(), event.getEventID());
+			}
 		}
 
 		public List<Event> removeAllEvents() {

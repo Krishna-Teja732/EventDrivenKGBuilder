@@ -117,9 +117,11 @@ public interface OpenFlowSwitchRepository extends Neo4jRepository<OpenFlowSwitch
 
 	/*
 	 * Creates ConnectedToSwitch relation from src switch to dst switch. This does
-	 * not create the relation if either one of the switches does not exist
+	 * not create the relation if if the src switch does not exist. If the
+	 * destination switch does not exist, the destination switch node will be
+	 * created and the link is added to it
 	 */
-	@Query("MERGE (src:OpenFlowSwitch {datapathID: $src_dpid})\n"
+	@Query("MATCH (src:OpenFlowSwitch {datapathID: $src_dpid})\n"
 			+ "MERGE (dst:OpenFlowSwitch {datapathID: $dst_dpid})\n"
 			+ "MERGE (src)-[link:ConnectedToSwitch {src_port: $src_port, dst_port: $dst_port}]->(dst)")
 	public void createLink(Long src_dpid, Long src_port, Long dst_dpid, Long dst_port);
