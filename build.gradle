@@ -18,6 +18,7 @@ repositories {
 }
 
 dependencies {
+	implementation 'commons-codec:commons-codec:1.19.0'
 	implementation 'org.springframework.boot:spring-boot-starter-data-neo4j'
 	implementation 'org.springframework.boot:spring-boot-starter-web'
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'

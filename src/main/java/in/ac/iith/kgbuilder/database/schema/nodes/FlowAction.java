@@ -3,6 +3,7 @@ package in.ac.iith.kgbuilder.database.schema.nodes;
 import java.util.ArrayList;
 import java.util.Objects;
 
+import org.apache.commons.codec.digest.DigestUtils;
 import org.springframework.data.neo4j.core.schema.Id;
 import org.springframework.data.neo4j.core.schema.Node;
 import org.springframework.data.neo4j.core.schema.Relationship;
@@ -30,7 +31,7 @@ public class FlowAction {
 			builder.append(hasActionType.getOrder() + ":" + hasActionType.getActionType().getNodeID()
 					+ ":");
 		}
-		return builder.toString();
+		return DigestUtils.sha256Hex(builder.toString());
 	}
 
 	public String getNodeID() {

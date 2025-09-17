@@ -2,6 +2,7 @@ package in.ac.iith.kgbuilder.database.schema.nodes;
 
 import java.util.Objects;
 
+import org.apache.commons.codec.digest.DigestUtils;
 import org.springframework.data.neo4j.core.schema.Id;
 import org.springframework.data.neo4j.core.schema.Node;
 import org.springframework.data.neo4j.core.schema.IdGenerator;
@@ -21,7 +22,7 @@ public class FlowRule {
 	private FlowAction flowAction;
 
 	public FlowRule(FlowMatch flowMatch, FlowAction flowAction) {
-		this.nodeID = flowMatch.getNodeID() + ":" + flowAction.getNodeID();
+		this.nodeID = DigestUtils.sha256Hex(flowMatch.getNodeID() + ":" + flowAction.getNodeID());
 		this.flowMatch = flowMatch;
 		this.flowAction = flowAction;
 	}

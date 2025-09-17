@@ -30,7 +30,7 @@
 - [x] Add custom relationID/or create constraints to remove duplicate relations: This could be a version issue ([ref](https://github.com/spring-projects/spring-data-neo4j/issues/2779)) (Related: hasFlowAction will be duplicate if the flow rule exists and is added to switch)
 - [x] Topology update: Add switch to switch links
 - [x] Topology update: Add host to switch links
-- [ ] Use SHA256 hashing for nodeID
+- [x] Use SHA256 hashing for nodeID
     - [ ] Compute Match nodeID with certain order (currently uses order in the set to compute the ID)
 - [ ] Check if Host access switch changes are reflected
 - [x] Create queues to add events (Might require a custom priority queue impl)
