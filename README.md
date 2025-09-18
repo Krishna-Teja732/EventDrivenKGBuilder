@@ -30,14 +30,18 @@
 - [x] Add custom relationID/or create constraints to remove duplicate relations: This could be a version issue ([ref](https://github.com/spring-projects/spring-data-neo4j/issues/2779)) (Related: hasFlowAction will be duplicate if the flow rule exists and is added to switch)
 - [x] Topology update: Add switch to switch links
 - [x] Topology update: Add host to switch links
-- [x] Use SHA256 hashing for nodeID
-    - [ ] Compute Match nodeID with certain order (currently uses order in the set to compute the ID)
-- [ ] Check if Host access switch changes are reflected
 - [x] Create queues to add events (Might require a custom priority queue impl)
 - [x] Poll events from queue and process them 
 - [x] Fix: Delete Flow Rule relation fails due to dead lock [ref](https://neo4j.com/developer/kb/explanation-of-error-deadlockdetectedexception-forseticlient-0-cant-acquire-exclusivelock/)
 - [x] Fix: EventScheduler does not use the value scheduler.isFair in application.properties. The @Value field is injected postconstruction of obj 
 - [x] Fix: EventScheduler.scheduleQueue does not check if the queue is empty
+- [x] Verify database connection after application startup
+- [x] Check solution in geant and abilene topo
+- [x] Create Constraints/indexes for nodes and realtions
+- [x] Create Application from existing implementation
+- [x] Fix: Controller does not update /topology/hosts when a host leaves: Current there is no method to know if a host left network or is inactive
+- [x] Use SHA256 hashing for nodeID
+    - [ ] Compute Match nodeID with certain order (currently uses order in the set to compute the ID)
 - [ ] Add event logging
     - [ ] Event creation
     - [ ] Event processing 
@@ -47,13 +51,7 @@
     - [ ] Event processing rate
     - [ ] Queue size
     - [ ] Event processing time
-
-- [ ] Create Constraints/indexes for nodes and realtions
 - [ ] Reset DB on startup
 - [ ] Check if indexes are a overhead or improvement
-- [ ] Verify database connection after application startup
-
-- [ ] Check solution in geant and abilene topo
-- [ ] Update mininet topo in runtime
-- [x] Create Application from existing implementation
-- [x] Fix: Controller does not update /topology/hosts when a host leaves: Current there is no method to know if a host left network or is inactive
+- [ ] Update mininet topo at runtime
+- [ ] Check if Host access switch changes are reflected

@@ -26,7 +26,7 @@ public class EventScheduler {
 
 	private final Logger logger;
 
-	public EventScheduler(@Value("${scheduler.isFair}") boolean lockIsFair) {
+	public EventScheduler(@Value("${scheduler.fair}") boolean lockIsFair) {
 		this.eventQueueMap = new EventQueueMap(lockIsFair);
 		this.schedule = new Schedule(lockIsFair);
 		this.logger = LoggerFactory.getLogger(this.getClass());
