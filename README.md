@@ -40,6 +40,7 @@
 - [x] Create Constraints/indexes for nodes and realtions
 - [x] Create Application from existing implementation
 - [x] Fix: Controller does not update /topology/hosts when a host leaves: Current there is no method to know if a host left network or is inactive
+- [x] Reset DB on startup
 - [x] Use SHA256 hashing for nodeID
     - [ ] Compute Match nodeID with certain order (currently uses order in the set to compute the ID)
 - [ ] Add event logging
@@ -51,7 +52,6 @@
     - [ ] Event processing rate
     - [ ] Queue size
     - [ ] Event processing time
-- [ ] Reset DB on startup
 - [ ] Check if indexes are a overhead or improvement
 - [ ] Update mininet topo at runtime
 - [ ] Check if Host access switch changes are reflected

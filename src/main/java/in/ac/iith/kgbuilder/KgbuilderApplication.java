@@ -15,20 +15,27 @@ public class KgbuilderApplication {
 	@Value("${database.constraints.create}")
 	boolean createDBConstraints;
 
+	@Value("${database.reset}")
+	boolean resetDatabase;
+
 	private static Logger logger = LoggerFactory.getLogger(KgbuilderApplication.class);
 
 	public static void main(String[] args) {
 		ConfigurableApplicationContext context = SpringApplication.run(KgbuilderApplication.class, args);
 		Driver driver = context.getBean(Driver.class);
+		KgbuilderApplication kgbuilderApplication = context.getBean(KgbuilderApplication.class);
 		try {
 			driver.verifyConnectivity();
+			if (kgbuilderApplication.resetDatabase) {
+				driver.executableQuery("match (n) detach delete n").execute();
+			}
 		} catch (Exception exception) {
 			logger.error("Cannot connect to database", exception);
 			context.close();
 			System.exit(1);
 		}
 
-		if (context.getBean(KgbuilderApplication.class).createDBConstraints) {
+		if (kgbuilderApplication.createDBConstraints) {
 			try {
 				initDatabaseConstraints(context.getBean(Driver.class));
 			} catch (Exception exception) {
