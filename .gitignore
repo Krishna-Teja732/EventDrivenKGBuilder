@@ -34,3 +34,7 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### Docker Container ###
+/docker/otel-collector/logs
+/docker/neo4j/data
