@@ -9,7 +9,8 @@
 - The application uses Neo4j database. Make sure a database is up and running. The neo4j database config is present in the application.properties file 
 - Run application 
 ```sh
-./gradlew bootRun 
+export JAVA_TOOL_OPTIONS="-Dotel.java.global-autoconfigure.enabled=true"
+./gradlew clean bootJar && java -jar ./build/libs/kgbuilder-0.0.1-SNAPSHOT.jar
 ```
 
 ### Check Graph in neo4j

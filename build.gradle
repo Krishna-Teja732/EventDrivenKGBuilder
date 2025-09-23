@@ -27,11 +27,16 @@ dependencies {
 	implementation 'commons-codec:commons-codec:1.19.0'
 	implementation 'org.springframework.boot:spring-boot-starter-data-neo4j'
 	implementation 'org.springframework.boot:spring-boot-starter-web'
-	implementation("io.opentelemetry.instrumentation:opentelemetry-spring-boot-starter")
+	implementation 'io.opentelemetry.instrumentation:opentelemetry-spring-boot-starter'
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 tasks.named('test') {
 	useJUnitPlatform()
+}
+
+// Disable Plain jar. (Enable this if native build is used)
+tasks.named('jar') {
+	enabled = false
 }
