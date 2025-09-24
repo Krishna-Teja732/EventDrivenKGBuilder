@@ -12,13 +12,17 @@ processors:
 exporters:
   prometheus:
     endpoint: 0.0.0.0:8889
-  file/1:
-    path: /var/log/otel/metrics.json
+  
+  otlp/jaeger:
+    endpoint: jaeger:4317
+    tls:
+      insecure: true
+
   file/2:
     path: /var/log/otel/logs.json
-  file/3:
-    path: /var/log/otel/traces.json
 
+  debug:
+    verbosity: basic
 
 service:
   pipelines:
@@ -33,4 +37,4 @@ service:
     traces:
       receivers: [otlp]
       processors: [batch]
-      exporters: [file/3]
+      exporters: [otlp/jaeger]

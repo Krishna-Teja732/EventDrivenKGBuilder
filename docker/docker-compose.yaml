@@ -34,6 +34,15 @@ services:
       - GF_SECURITY_ADMIN_USER=admin
       - GF_SECURITY_ADMIN_PASSWORD=grafana
 
+  jaeger:
+    image: jaegertracing/all-in-one
+    restart: always
+    container_name: jeager
+    ports:
+      - 16686:16686 # Jaeger UI
+    environment:
+      - LOG_LEVEL=debug
+
   otel-collector:
     image: otel/opentelemetry-collector-contrib
     restart: always
@@ -42,10 +51,9 @@ services:
       - ./otel-collector/config.yaml:/etc/otelcol-contrib/config.yaml
       - ./otel-collector/logs:/var/log/otel/
     ports:
-      - 1888:1888 # pprof extension
       - 8888:8888 # Prometheus metrics exposed by the Collector
       - 8889:8889 # Prometheus exporter metrics
-      - 13133:13133 # health_check extension
       - 4317:4317 # OTLP gRPC receiver
       - 4318:4318 # OTLP http receiver
-      - 55679:55679 # zpages extension
+    depends_on:
+      - jaeger
