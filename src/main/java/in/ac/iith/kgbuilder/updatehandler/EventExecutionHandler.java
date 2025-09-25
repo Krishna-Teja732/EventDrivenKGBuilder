@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import jakarta.annotation.PostConstruct;
 import org.springframework.data.util.Pair;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StopWatch.TaskInfo;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import in.ac.iith.kgbuilder.updatehandler.events.Event;
@@ -56,7 +57,10 @@ public class EventExecutionHandler {
 					queueID = result.getFirst();
 					events = result.getSecond();
 					for (Event event : events) {
+						event.setEventExecutionStart();
 						event.run(openFlowSwitchRepository);
+						event.setEventComplete();
+						logger.info("{}", event.getExecutionTimeSummary());
 					}
 				} catch (InterruptedException exception) {
 					logger.error("Thread interrupted when processing events", exception);
