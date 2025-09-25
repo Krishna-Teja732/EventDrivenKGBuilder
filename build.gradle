@@ -26,11 +26,11 @@ repositories {
 dependencies {
 	implementation 'commons-codec:commons-codec:1.19.0'
 	implementation 'org.springframework.boot:spring-boot-starter-web'
-	implementation 'org.springframework.boot:spring-boot-starter-actuator'
 	implementation 'org.springframework.boot:spring-boot-starter-data-neo4j'
-	runtimeOnly 'io.micrometer:micrometer-registry-otlp'
-	runtimeOnly 'io.micrometer:micrometer-tracing-bridge-otel'
-	runtimeOnly 'io.opentelemetry:opentelemetry-exporter-otlp'
+	// implementation 'org.springframework.boot:spring-boot-starter-actuator'
+	// runtimeOnly 'io.micrometer:micrometer-registry-otlp'
+	// runtimeOnly 'io.micrometer:micrometer-tracing-bridge-otel'
+	// runtimeOnly 'io.opentelemetry:opentelemetry-exporter-otlp'
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
