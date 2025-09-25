@@ -12,16 +12,20 @@ import org.springframework.context.ConfigurableApplicationContext;
 
 @SpringBootApplication
 public class KgbuilderApplication {
-	@Value("${database.constraints.create}")
+	@Value("${database.constraints.create:false}")
 	boolean createDBConstraints;
 
-	@Value("${database.reset}")
+	@Value("${database.reset:false}")
 	boolean resetDatabase;
 
 	private static Logger logger = LoggerFactory.getLogger(KgbuilderApplication.class);
 
 	public static void main(String[] args) {
 		ConfigurableApplicationContext context = SpringApplication.run(KgbuilderApplication.class, args);
+		initApplication(context);
+	}
+
+	public static void initApplication(ConfigurableApplicationContext context) {
 		Driver driver = context.getBean(Driver.class);
 		KgbuilderApplication kgbuilderApplication = context.getBean(KgbuilderApplication.class);
 		try {

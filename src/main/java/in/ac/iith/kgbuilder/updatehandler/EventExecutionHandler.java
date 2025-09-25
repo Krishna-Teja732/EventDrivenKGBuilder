@@ -4,11 +4,10 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import jakarta.annotation.PostConstruct;
 import org.springframework.data.util.Pair;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StopWatch.TaskInfo;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 
 import in.ac.iith.kgbuilder.updatehandler.events.Event;
 import in.ac.iith.kgbuilder.database.repository.OpenFlowSwitchRepository;
@@ -16,35 +15,41 @@ import in.ac.iith.kgbuilder.database.repository.OpenFlowSwitchRepository;
 @Service
 public class EventExecutionHandler {
 
-	@Autowired
-	private EventScheduler scheduler;
-
-	@Autowired
 	private OpenFlowSwitchRepository openFlowSwitchRepository;
 
-	private final Logger logger = LoggerFactory.getLogger(this.getClass());
+	private final Logger logger;
 
-	private final int threadCount = Runtime.getRuntime().availableProcessors();
+	private final int threadCount;
 
 	private final String threadNamePrefix = this.getClass().getSimpleName() + "-thread-";
 
-	private EventExecutionThread[] threadGroup = new EventExecutionThread[threadCount];
+	private final EventExecutionThread[] threadGroup;
 
-	public EventExecutionHandler() {
+	public EventExecutionHandler(@Value("${debug:false}") boolean debugEnabled,
+			@Autowired EventScheduler eventScheduler,
+			@Autowired OpenFlowSwitchRepository openFlowSwitchRepository) {
+
+		this.openFlowSwitchRepository = openFlowSwitchRepository;
+		this.threadCount = Runtime.getRuntime().availableProcessors();
+		this.logger = LoggerFactory.getLogger(this.getClass());
+
+		this.threadGroup = new EventExecutionThread[threadCount];
 		for (int threadNum = 1; threadNum <= threadCount; threadNum++) {
-			threadGroup[threadNum - 1] = new EventExecutionThread(threadNamePrefix + threadNum);
+			threadGroup[threadNum - 1] = new EventExecutionThread(threadNamePrefix + threadNum,
+					eventScheduler, debugEnabled);
+			threadGroup[threadNum - 1].start();
 		}
 	}
 
 	private class EventExecutionThread extends Thread {
-		private EventScheduler scheduler;
+		private final EventScheduler scheduler;
 
-		public EventExecutionThread(String name) {
+		private final boolean debugEnabled;
+
+		public EventExecutionThread(String name, EventScheduler eventScheduler, boolean debugEnabled) {
 			super(name);
-		}
-
-		public void setScheduler(EventScheduler scheduler) {
-			this.scheduler = scheduler;
+			this.debugEnabled = debugEnabled;
+			this.scheduler = eventScheduler;
 		}
 
 		@Override
@@ -55,13 +60,7 @@ public class EventExecutionHandler {
 				try {
 					Pair<Long, List<Event>> result = scheduler.popEvents();
 					queueID = result.getFirst();
-					events = result.getSecond();
-					for (Event event : events) {
-						event.setEventExecutionStart();
-						event.run(openFlowSwitchRepository);
-						event.setEventComplete();
-						logger.info("{}", event.getExecutionTimeSummary());
-					}
+					executeEvents(result.getSecond());
 				} catch (InterruptedException exception) {
 					logger.error("Thread interrupted when processing events", exception);
 					break;
@@ -71,13 +70,18 @@ public class EventExecutionHandler {
 
 			}
 		}
-	}
 
-	@PostConstruct
-	private void startThreads() {
-		for (EventExecutionThread thread : threadGroup) {
-			thread.setScheduler(scheduler);
-			thread.start();
+		public void executeEvents(List<Event> events) throws InterruptedException {
+			for (Event event : events) {
+				if (debugEnabled) {
+					event.setEventExecutionStart();
+				}
+				event.run(openFlowSwitchRepository);
+				if (debugEnabled) {
+					event.setEventComplete();
+					logger.info("{}", event.getExecutionTimeSummary());
+				}
+			}
 		}
 	}
 
