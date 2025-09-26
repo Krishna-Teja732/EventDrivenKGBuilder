@@ -21,6 +21,8 @@ services:
       - 9090:9090
     volumes:
       - ./prometheus:/etc/prometheus
+    profiles:
+      - disabled
 
   grafana:
     image: grafana/grafana
@@ -33,6 +35,8 @@ services:
     environment:
       - GF_SECURITY_ADMIN_USER=admin
       - GF_SECURITY_ADMIN_PASSWORD=grafana
+    profiles:
+      - disabled
 
   jaeger:
     image: jaegertracing/all-in-one
@@ -42,6 +46,8 @@ services:
       - 16686:16686 # Jaeger UI
     environment:
       - LOG_LEVEL=debug
+    profiles:
+      - disabled
 
   otel-collector:
     image: otel/opentelemetry-collector-contrib
@@ -57,3 +63,5 @@ services:
       - 4318:4318 # OTLP http receiver
     depends_on:
       - jaeger
+    profiles:
+      - disabled
