@@ -1,5 +1,6 @@
 package in.ac.iith.kgbuilder.updatehandler.events;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import org.springframework.util.StopWatch;
@@ -46,16 +47,16 @@ public abstract class Event {
 
 	public String getExecutionTimeSummary() {
 		StringBuilder result = new StringBuilder();
-		result.append(this.getEventID())
+		result.append(Instant.now().toString())
+				.append(',')
+				.append(this.getEventID())
 				.append(',')
 				.append(this.getClass().getSimpleName())
 				.append(',');
 		for (TaskInfo taskInfo : stopWatch.getTaskInfo()) {
-			result.append(taskInfo.getTaskName())
-					.append(',')
-					.append(taskInfo.getTimeNanos())
+			result.append(taskInfo.getTimeNanos())
 					.append(',');
 		}
-		return result.replace(result.length() - 1, result.length(), "\n").toString();
+		return result.append(stopWatch.getTotalTimeNanos()).append('\n').toString();
 	}
 }

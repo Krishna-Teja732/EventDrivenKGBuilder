@@ -1,5 +1,8 @@
 package in.ac.iith.kgbuilder.updatehandler;
 
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.io.Writer;
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -7,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.util.Pair;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 
 import in.ac.iith.kgbuilder.updatehandler.events.Event;
@@ -25,9 +29,10 @@ public class EventExecutionHandler {
 
 	private final EventExecutionThread[] threadGroup;
 
-	public EventExecutionHandler(@Value("${debug:false}") boolean debugEnabled,
+	public EventExecutionHandler(@Value("${event.debug:false}") boolean debugEnabled,
 			@Autowired EventScheduler eventScheduler,
-			@Autowired OpenFlowSwitchRepository openFlowSwitchRepository) {
+			@Autowired OpenFlowSwitchRepository openFlowSwitchRepository,
+			@Autowired @Qualifier("eventMetricsFile") BufferedWriter eventMetricsWriter) {
 
 		this.openFlowSwitchRepository = openFlowSwitchRepository;
 		this.threadCount = Runtime.getRuntime().availableProcessors();
@@ -36,7 +41,7 @@ public class EventExecutionHandler {
 		this.threadGroup = new EventExecutionThread[threadCount];
 		for (int threadNum = 1; threadNum <= threadCount; threadNum++) {
 			threadGroup[threadNum - 1] = new EventExecutionThread(threadNamePrefix + threadNum,
-					eventScheduler, debugEnabled);
+					eventScheduler, debugEnabled, eventMetricsWriter);
 			threadGroup[threadNum - 1].start();
 		}
 	}
@@ -46,16 +51,19 @@ public class EventExecutionHandler {
 
 		private final boolean debugEnabled;
 
-		public EventExecutionThread(String name, EventScheduler eventScheduler, boolean debugEnabled) {
+		private final BufferedWriter eventMetrics;
+
+		public EventExecutionThread(String name, EventScheduler eventScheduler, boolean debugEnabled,
+				BufferedWriter eventMetrics) {
 			super(name);
 			this.debugEnabled = debugEnabled;
 			this.scheduler = eventScheduler;
+			this.eventMetrics = eventMetrics;
 		}
 
 		@Override
 		public void run() {
 			while (true) {
-				List<Event> events;
 				Long queueID = null;
 				try {
 					Pair<Long, List<Event>> result = scheduler.popEvents();
@@ -64,22 +72,21 @@ public class EventExecutionHandler {
 				} catch (InterruptedException exception) {
 					logger.error("Thread interrupted when processing events", exception);
 					break;
+				} catch (IOException exception) {
+					logger.warn("Cannot write debug output to file", exception);
 				} finally {
 					scheduler.resumeSchedule(queueID);
 				}
-
 			}
 		}
 
-		public void executeEvents(List<Event> events) throws InterruptedException {
+		public void executeEvents(List<Event> events) throws InterruptedException, IOException {
 			for (Event event : events) {
-				if (debugEnabled) {
-					event.setEventExecutionStart();
-				}
+				event.setEventExecutionStart();
 				event.run(openFlowSwitchRepository);
+				event.setEventComplete();
 				if (debugEnabled) {
-					event.setEventComplete();
-					logger.info("{}", event.getExecutionTimeSummary());
+					eventMetrics.write(event.getExecutionTimeSummary());
 				}
 			}
 		}
