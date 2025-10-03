@@ -1,8 +1,6 @@
 package in.ac.iith.kgbuilder.updatehandler;
 
-import java.io.BufferedWriter;
 import java.io.IOException;
-import java.io.Writer;
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -14,6 +12,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 
 import in.ac.iith.kgbuilder.updatehandler.events.Event;
+import in.ac.iith.kgbuilder.utils.AsynchronousFileWriter;
 import in.ac.iith.kgbuilder.database.repository.OpenFlowSwitchRepository;
 
 @Service
@@ -32,7 +31,7 @@ public class EventExecutionHandler {
 	public EventExecutionHandler(@Value("${event.debug:false}") boolean debugEnabled,
 			@Autowired EventScheduler eventScheduler,
 			@Autowired OpenFlowSwitchRepository openFlowSwitchRepository,
-			@Autowired @Qualifier("eventMetricsFile") BufferedWriter eventMetricsWriter) {
+			@Autowired @Qualifier("eventMetricsFile") AsynchronousFileWriter eventMetricsWriter) {
 
 		this.openFlowSwitchRepository = openFlowSwitchRepository;
 		this.threadCount = Runtime.getRuntime().availableProcessors();
@@ -51,10 +50,10 @@ public class EventExecutionHandler {
 
 		private final boolean debugEnabled;
 
-		private final BufferedWriter eventMetrics;
+		private final AsynchronousFileWriter eventMetrics;
 
 		public EventExecutionThread(String name, EventScheduler eventScheduler, boolean debugEnabled,
-				BufferedWriter eventMetrics) {
+				AsynchronousFileWriter eventMetrics) {
 			super(name);
 			this.debugEnabled = debugEnabled;
 			this.scheduler = eventScheduler;
