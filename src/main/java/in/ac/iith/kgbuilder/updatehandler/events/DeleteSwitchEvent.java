@@ -1,5 +1,9 @@
 package in.ac.iith.kgbuilder.updatehandler.events;
 
+import java.util.List;
+
+import org.springframework.data.util.Pair;
+
 import in.ac.iith.kgbuilder.database.repository.OpenFlowSwitchRepository;
 
 public class DeleteSwitchEvent extends Event {
@@ -9,7 +13,8 @@ public class DeleteSwitchEvent extends Event {
 	}
 
 	@Override
-	public void run(OpenFlowSwitchRepository switchRepository) {
+	public void run(OpenFlowSwitchRepository switchRepository, boolean debugEnabled,
+			List<Pair<String, String>> debugInfo) {
 		switchRepository.deleteSwitch(datapathID);
 	}
 

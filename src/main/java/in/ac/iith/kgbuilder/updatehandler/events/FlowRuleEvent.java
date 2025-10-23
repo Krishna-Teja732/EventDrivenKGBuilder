@@ -1,9 +1,12 @@
 package in.ac.iith.kgbuilder.updatehandler.events;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.ListIterator;
+
+import org.springframework.data.util.Pair;
 
 import in.ac.iith.kgbuilder.api.dto.flowrule.FlowRuleDTO;
 import in.ac.iith.kgbuilder.api.dto.flowrule.OFPAction;
@@ -27,11 +30,14 @@ abstract class FlowRuleEvent extends Event {
 		this.flowRuleDTO = flowRuleDTO;
 	}
 
-	public FlowRule mapToFlowRule() {
+	public FlowRule mapToFlowRule(boolean debugEnabled, List<Pair<String, String>> nodeInfo) {
 		HashSet<MatchType> matchTypes = new HashSet<>();
 		for (String matchFieldString : flowRuleDTO.oxm_fields().keySet()) {
 			MatchType matchType = new MatchType(matchFieldString,
 					flowRuleDTO.oxm_fields().get(matchFieldString));
+			if (debugEnabled) {
+				nodeInfo.add(Pair.of(matchType.getClass().getSimpleName(), matchType.getNodeID()));
+			}
 			matchTypes.add(matchType);
 		}
 
@@ -47,10 +53,19 @@ abstract class FlowRuleEvent extends Event {
 			ActionType actionType = new ActionType("OUTPUT",
 					String.valueOf(iterator.next().ofpActionOutput().port()));
 			hasActionTypes.add(new HasActionType(order, actionType));
+			if (debugEnabled) {
+				nodeInfo.add(Pair.of(actionType.getClass().getSimpleName(), actionType.getNodeID()));
+			}
 		}
 		FlowMatch flowMatch = new FlowMatch(matchTypes);
 		FlowAction flowAction = new FlowAction(hasActionTypes);
 		FlowRule flowRule = new FlowRule(flowMatch, flowAction);
+
+		if (debugEnabled) {
+			nodeInfo.add(Pair.of(flowMatch.getClass().getSimpleName(), flowMatch.getNodeID()));
+			nodeInfo.add(Pair.of(flowAction.getClass().getSimpleName(), flowAction.getNodeID()));
+			nodeInfo.add(Pair.of(flowRule.getClass().getSimpleName(), flowRule.getNodeID()));
+		}
 
 		return flowRule;
 	}

@@ -1,5 +1,9 @@
 package in.ac.iith.kgbuilder.updatehandler.events;
 
+import java.util.List;
+
+import org.springframework.data.util.Pair;
+
 import in.ac.iith.kgbuilder.api.dto.link.HostDTO;
 import in.ac.iith.kgbuilder.database.repository.OpenFlowSwitchRepository;
 
@@ -13,7 +17,8 @@ public class CreateHostEvent extends Event {
 	}
 
 	@Override
-	public void run(OpenFlowSwitchRepository switchRepository) {
+	public void run(OpenFlowSwitchRepository switchRepository, boolean debugEnabled,
+			List<Pair<String, String>> debugInfo) {
 		switchRepository.createHost(
 				hostDTO.mac_address(),
 				hostDTO.port().datapathID(),

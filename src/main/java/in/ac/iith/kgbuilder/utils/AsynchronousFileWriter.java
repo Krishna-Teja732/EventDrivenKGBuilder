@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedList;
+import java.util.List;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -40,6 +41,17 @@ public class AsynchronousFileWriter extends Thread {
 		lock.lock();
 		try {
 			logsList.add(message);
+			nonEmptyLogs.signal();
+
+		} finally {
+			lock.unlock();
+		}
+	}
+
+	public void write(List<String> messages) {
+		lock.lock();
+		try {
+			logsList.addAll(messages);
 			nonEmptyLogs.signal();
 
 		} finally {

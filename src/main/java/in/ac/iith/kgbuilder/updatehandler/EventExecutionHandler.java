@@ -1,7 +1,10 @@
 package in.ac.iith.kgbuilder.updatehandler;
 
 import java.io.IOException;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,7 +34,9 @@ public class EventExecutionHandler {
 	public EventExecutionHandler(@Value("${event.debug:false}") boolean debugEnabled,
 			@Autowired EventScheduler eventScheduler,
 			@Autowired OpenFlowSwitchRepository openFlowSwitchRepository,
-			@Autowired @Qualifier("eventMetricsFile") AsynchronousFileWriter eventMetricsWriter) {
+			@Autowired @Qualifier("eventMetricsFile") AsynchronousFileWriter eventMetricsWriter,
+			@Autowired @Qualifier("eventInfoFile") AsynchronousFileWriter eventInfoWriter,
+			@Autowired @Qualifier("nodeInfoFile") AsynchronousFileWriter nodeInfoWriter) {
 
 		this.openFlowSwitchRepository = openFlowSwitchRepository;
 		this.threadCount = Runtime.getRuntime().availableProcessors();
@@ -40,7 +45,8 @@ public class EventExecutionHandler {
 		this.threadGroup = new EventExecutionThread[threadCount];
 		for (int threadNum = 1; threadNum <= threadCount; threadNum++) {
 			threadGroup[threadNum - 1] = new EventExecutionThread(threadNamePrefix + threadNum,
-					eventScheduler, debugEnabled, eventMetricsWriter);
+					eventScheduler, debugEnabled, eventMetricsWriter, eventInfoWriter,
+					nodeInfoWriter);
 			threadGroup[threadNum - 1].start();
 		}
 	}
@@ -52,12 +58,19 @@ public class EventExecutionHandler {
 
 		private final AsynchronousFileWriter eventMetrics;
 
+		private final AsynchronousFileWriter eventInfo;
+
+		private final AsynchronousFileWriter nodeInfo;
+
 		public EventExecutionThread(String name, EventScheduler eventScheduler, boolean debugEnabled,
-				AsynchronousFileWriter eventMetrics) {
+				AsynchronousFileWriter eventMetrics, AsynchronousFileWriter eventInfo,
+				AsynchronousFileWriter nodeInfo) {
 			super(name);
 			this.debugEnabled = debugEnabled;
 			this.scheduler = eventScheduler;
 			this.eventMetrics = eventMetrics;
+			this.eventInfo = eventInfo;
+			this.nodeInfo = nodeInfo;
 		}
 
 		@Override
@@ -80,12 +93,28 @@ public class EventExecutionHandler {
 		}
 
 		public void executeEvents(List<Event> events) throws InterruptedException, IOException {
+			List<Pair<String, String>> debugInfo = new ArrayList<>();
 			for (Event event : events) {
+				if (debugEnabled) {
+					eventInfo.write(String.format("%s,%s,%s,%s\n", Instant.now(),
+							event.getEventID(), event.getClass().getSimpleName(),
+							"Processing"));
+				}
 				event.setEventExecutionStart();
-				event.run(openFlowSwitchRepository);
+				event.run(openFlowSwitchRepository, debugEnabled, debugInfo);
 				event.setEventComplete();
 				if (debugEnabled) {
 					eventMetrics.write(event.getExecutionTimeSummary());
+					Instant instant = Instant.now();
+					eventInfo.write(String.format("%s,%s,%s,%s\n", instant,
+							event.getEventID(), event.getClass().getSimpleName(),
+							"Finished"));
+					nodeInfo.write(debugInfo.stream()
+							.map(InfoLine -> String.format("%s,%s,%s,%s\n", instant,
+									event.getEventID(), InfoLine.getFirst(),
+									InfoLine.getSecond()))
+							.collect(Collectors.toList()));
+					debugInfo.clear();
 				}
 			}
 		}

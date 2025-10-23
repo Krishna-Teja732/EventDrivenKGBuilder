@@ -1,9 +1,13 @@
 package in.ac.iith.kgbuilder.api;
 
+import java.time.Instant;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -16,6 +20,7 @@ import in.ac.iith.kgbuilder.api.dto.link.LinkDTO;
 import in.ac.iith.kgbuilder.api.dto.flowrule.FlowRuleDTO;
 import in.ac.iith.kgbuilder.updatehandler.EventScheduler;
 import in.ac.iith.kgbuilder.updatehandler.events.*;
+import in.ac.iith.kgbuilder.utils.AsynchronousFileWriter;
 
 @RestController
 @RequestMapping("/ryu/openflow13")
@@ -23,6 +28,13 @@ public class CustomRestController {
 
 	@Autowired
 	private EventScheduler eventScheduler;
+
+	@Autowired
+	@Qualifier("eventInfoFile")
+	private AsynchronousFileWriter eventInfoFile;
+
+	@Value("${event.debug:false}")
+	private boolean debugEnabled;
 
 	private Logger logger = LoggerFactory.getLogger(this.getClass());
 
@@ -85,6 +97,10 @@ public class CustomRestController {
 			this.logger.warn("Event queue does not exist", exception);
 			return ResponseEntity.badRequest()
 					.body(String.format("Switch with DPID {} not created", event.getDatapathID()));
+		}
+		if (debugEnabled) {
+			eventInfoFile.write(String.format("%s,%s,%s,%s\n", Instant.now(), event.getEventID(),
+					event.getClass().getSimpleName(), "Queued"));
 		}
 		return ResponseEntity.ok().build();
 	}

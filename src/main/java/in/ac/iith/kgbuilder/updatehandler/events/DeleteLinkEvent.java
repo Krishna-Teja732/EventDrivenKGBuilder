@@ -1,5 +1,9 @@
 package in.ac.iith.kgbuilder.updatehandler.events;
 
+import java.util.List;
+
+import org.springframework.data.util.Pair;
+
 import in.ac.iith.kgbuilder.api.dto.link.LinkDTO;
 import in.ac.iith.kgbuilder.api.dto.link.PortDTO;
 import in.ac.iith.kgbuilder.database.repository.OpenFlowSwitchRepository;
@@ -13,10 +17,12 @@ public class DeleteLinkEvent extends Event {
 	}
 
 	@Override
-	public void run(OpenFlowSwitchRepository switchRepository) {
+	public void run(OpenFlowSwitchRepository switchRepository, boolean debugEnabled,
+			List<Pair<String, String>> debugInfo) {
 		PortDTO src = linkDTO.src_port();
 		PortDTO dst = linkDTO.dst_port();
 
 		switchRepository.deleteLink(src.datapathID(), src.port_no(), dst.datapathID(), dst.port_no());
 	}
+
 }
