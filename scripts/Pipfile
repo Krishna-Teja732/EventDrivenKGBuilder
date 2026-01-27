@@ -8,6 +8,7 @@ numpy = "*"
 pandas = "*"
 requests = "*"
 seaborn = "*"
+neo4j = "*"
 
 [dev-packages]
 

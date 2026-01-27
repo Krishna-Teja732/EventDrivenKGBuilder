@@ -41,17 +41,20 @@
 - [x] Create Application from existing implementation
 - [x] Fix: Controller does not update /topology/hosts when a host leaves: Current there is no method to know if a host left network or is inactive
 - [x] Reset DB on startup
+- [x] Add metrics
+    - [x] Event creation rate
+    - [x] Event processing rate
+    - [x] Queue size
+    - [x] Event processing time
 - [x] Use SHA256 hashing for nodeID
     - [ ] Compute Match nodeID with certain order (currently uses order in the set to compute the ID)
-- [ ] Add event logging
-    - [ ] Event creation
-    - [ ] Event processing 
+- [x] Add event logging
+    - [x] Event creation
+    - [x] Event processing 
     - [ ] Neo4j transactions
-- [ ] Add metrics
-    - [ ] Event creation rate
-    - [ ] Event processing rate
-    - [ ] Queue size
-    - [ ] Event processing time
+- [x] Add KG Application scripts
+- [ ] Try acquiring exclusive locks
 - [ ] Check if indexes are a overhead or improvement
-- [ ] Update mininet topo at runtime
-- [ ] Check if Host access switch changes are reflected
+
+~~- [ ] Update mininet topo at runtime
+- [ ] Check if Host access switch changes are reflected~~
