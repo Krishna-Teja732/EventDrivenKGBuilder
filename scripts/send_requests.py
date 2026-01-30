@@ -47,7 +47,7 @@ def create_batch_req(arr: list[dict], rate_limit=1000) -> list[list[dict]]:
     while start_ind < len(arr):
         result.append(arr[start_ind : min(end_ind, len(arr))])
         if cur_rate < rate_limit:
-            cur_rate = cur_rate * 2
+            cur_rate = min(cur_rate * 2, rate_limit)
 
         start_ind = end_ind
         end_ind = start_ind + cur_rate

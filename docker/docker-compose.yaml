@@ -1,6 +1,6 @@
 services:
   graph-db:
-    image: neo4j:5.26.10-ubi9
+    image: neo4j:5-ubi10
     container_name: neo4j-graph-db
     restart: always
     volumes:
