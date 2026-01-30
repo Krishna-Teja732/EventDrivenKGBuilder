@@ -67,8 +67,11 @@ public class KgbuilderApplication {
 		for (String nodeType : nodeTypes) {
 			driver.executableQuery(String.format(queryTemplate, nodeType, nodeType, "nodeID")).execute();
 		}
-		driver.executableQuery(
-				"CREATE CONSTRAINT HasFlowRuleConstraint FOR ()-[h:HasFlowRule]->() REQUIRE (h.src_node, h.dst_node) IS UNIQUE");
+		queryTemplate = "CREATE CONSTRAINT %sConstraint FOR ()-[r:%s]->() REQUIRE (r.src, r.dst) IS UNIQUE";
+		List<String> relationTypes = List.of("HasFlowRule");
+		for (String relationType : relationTypes) {
+			driver.executableQuery(String.format(queryTemplate, relationType, relationType)).execute();
+		}
 	}
 
 	@Bean(name = "eventMetricsFile", destroyMethod = "close")

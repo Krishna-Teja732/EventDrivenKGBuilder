@@ -28,7 +28,7 @@ public interface OpenFlowSwitchRepository extends Neo4jRepository<OpenFlowSwitch
 			+ "MATCH (rule:FlowRule {nodeID: $flowRuleNodeID})\n"
 			+ "MERGE (table:FlowTable {tableID: $tableID, datapathID: $datapathID, nodeID: :#{#datapathID +\":\"+ #tableID}})\n"
 			+ "MERGE (s)-[:HasFlowTable]->(table)\n"
-			+ "MERGE (table)-[r:HasFlowRule {priority: $priority, src_node: :#{#datapathID +\":\"+ #tableID}, dst_node: $flowRuleNodeID}]->(rule)")
+			+ "MERGE (table)-[r:HasFlowRule {priority: $priority, src: :#{#datapathID +\":\"+ #tableID}, dst: $flowRuleNodeID}]->(rule)")
 	public void addFlowRuleToSwitch(Long datapathID, int priority,
 			Long tableID,
 			String flowRuleNodeID);
