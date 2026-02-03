@@ -19,7 +19,7 @@ def tree_flow_rule_reachability(tx: Transaction):
         value = (
             record["src"]._properties["nodeID"],
             record["dest"]._properties["nodeID"],
-            record["s"]._properties["datapathID"],
+            record["s"]._properties["nodeID"],
             record["port"],
         )
         if not value[0].startswith("00:00:00:00") or not value[1].startswith(
@@ -73,7 +73,7 @@ def flow_rule_reachability_helper(
             match (fe)-[:HasMatch]->(m)-[:HasMatchType]->(:MatchType {matchField: 'eth_dst', matchValue: $dest_mac})
             match (fe)-[:HasMatch]->(m)-[:HasMatchType]->(:MatchType {matchField: 'eth_src', matchValue: $src_mac})
             match (fe)-[:HasAction]->()-[:HasActionType]->(out:ActionType {actionType: 'OUTPUT'})
-            match (s:OpenFlowSwitch {datapathID: $dpid})-[:HasFlowTable]->(ft)-[:HasFlowRule]->(fe)
+            match (s:ForwardingDevice {nodeID: $dpid})-[:HasFlowRule]->(fe)
             optional match (s)-[slink:ConnectedToSwitch {src_port: toInteger(out.actionAttribute)}]->(s1)
             optional match (s)-[:ConnectedToHost {src_port: toInteger(out.actionAttribute)}]->(h2:Host {nodeID: $dest_mac})
             return s1, h2, fe.nodeID as flow_rule_id, slink.dst_port as access_switch_port
@@ -91,7 +91,7 @@ def flow_rule_reachability_helper(
 
         path[-1]["flow_rule_id"] = res[0]["flow_rule_id"]
         if res[0]["s1"] is not None:
-            access_switch_dpid = res[0]["s1"]._properties["datapathID"]
+            access_switch_dpid = res[0]["s1"]._properties["nodeID"]
         if res[0]["h2"] is not None:
             test_host = res[0]["h2"]._properties["nodeID"]
         access_switch_port = res[0]["access_switch_port"]

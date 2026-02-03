@@ -16,12 +16,12 @@ import org.springframework.beans.factory.annotation.Value;
 
 import in.ac.iith.kgbuilder.updatehandler.events.Event;
 import in.ac.iith.kgbuilder.utils.AsynchronousFileWriter;
-import in.ac.iith.kgbuilder.database.repository.OpenFlowSwitchRepository;
+import in.ac.iith.kgbuilder.database.repository.ForwardingDeviceRepository;
 
 @Service
 public class EventExecutionHandler {
 
-	private OpenFlowSwitchRepository openFlowSwitchRepository;
+	private ForwardingDeviceRepository deviceRepository;
 
 	private final Logger logger;
 
@@ -33,12 +33,12 @@ public class EventExecutionHandler {
 
 	public EventExecutionHandler(@Value("${event.debug:false}") boolean debugEnabled,
 			@Autowired EventScheduler eventScheduler,
-			@Autowired OpenFlowSwitchRepository openFlowSwitchRepository,
+			@Autowired ForwardingDeviceRepository deviceRepository,
 			@Autowired @Qualifier("eventMetricsFile") AsynchronousFileWriter eventMetricsWriter,
 			@Autowired @Qualifier("eventInfoFile") AsynchronousFileWriter eventInfoWriter,
 			@Autowired @Qualifier("nodeInfoFile") AsynchronousFileWriter nodeInfoWriter) {
 
-		this.openFlowSwitchRepository = openFlowSwitchRepository;
+		this.deviceRepository = deviceRepository;
 		this.threadCount = Runtime.getRuntime().availableProcessors();
 		this.logger = LoggerFactory.getLogger(this.getClass());
 
@@ -101,7 +101,7 @@ public class EventExecutionHandler {
 							"Processing"));
 				}
 				event.setEventExecutionStart();
-				event.run(openFlowSwitchRepository, debugEnabled, debugInfo);
+				event.run(deviceRepository, debugEnabled, debugInfo);
 				event.setEventComplete();
 				if (debugEnabled) {
 					eventMetrics.write(event.getExecutionTimeSummary());

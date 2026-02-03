@@ -8,7 +8,7 @@ import org.springframework.data.util.Pair;
 import org.springframework.util.StopWatch;
 import org.springframework.util.StopWatch.TaskInfo;
 
-import in.ac.iith.kgbuilder.database.repository.OpenFlowSwitchRepository;
+import in.ac.iith.kgbuilder.database.repository.ForwardingDeviceRepository;
 
 public abstract class Event {
 
@@ -32,7 +32,7 @@ public abstract class Event {
 		return datapathID;
 	}
 
-	abstract public void run(OpenFlowSwitchRepository switchRepository, boolean debugEnabled,
+	abstract public void run(ForwardingDeviceRepository switchRepository, boolean debugEnabled,
 			List<Pair<String, String>> debugInfo);
 
 	public void setEventQueued() {

@@ -7,7 +7,7 @@ import org.springframework.data.util.Pair;
 import in.ac.iith.kgbuilder.api.dto.link.LinkDTO;
 import in.ac.iith.kgbuilder.api.dto.link.PortDTO;
 
-import in.ac.iith.kgbuilder.database.repository.OpenFlowSwitchRepository;
+import in.ac.iith.kgbuilder.database.repository.ForwardingDeviceRepository;
 
 public class CreateLinkEvent extends Event {
 
@@ -19,7 +19,7 @@ public class CreateLinkEvent extends Event {
 	}
 
 	@Override
-	public void run(OpenFlowSwitchRepository switchRepository, boolean debugEnabled,
+	public void run(ForwardingDeviceRepository switchRepository, boolean debugEnabled,
 			List<Pair<String, String>> debugInfo) {
 		PortDTO src = linkDTO.src_port();
 		PortDTO dst = linkDTO.dst_port();

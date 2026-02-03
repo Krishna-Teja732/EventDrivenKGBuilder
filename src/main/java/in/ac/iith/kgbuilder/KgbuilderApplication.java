@@ -58,12 +58,9 @@ public class KgbuilderApplication {
 
 	public static void initDatabaseConstraints(Driver driver) {
 		String queryTemplate = "CREATE CONSTRAINT %sConstraint FOR (node:%s) REQUIRE node.%s IS UNIQUE";
-		List<String> nodeTypes = List.of("Host", "FlowTable", "FlowRule", "FlowMatch", "FlowAction",
+		List<String> nodeTypes = List.of("Host", "ForwardingDevice", "FlowRule", "FlowMatch", "FlowAction",
 				"MatchType", "ActionType");
 		driver.verifyConnectivity();
-		driver.executableQuery(
-				String.format(queryTemplate, "OpenFlowSwitch", "OpenFlowSwitch", "datapathID"))
-				.execute();
 		for (String nodeType : nodeTypes) {
 			driver.executableQuery(String.format(queryTemplate, nodeType, nodeType, "nodeID")).execute();
 		}

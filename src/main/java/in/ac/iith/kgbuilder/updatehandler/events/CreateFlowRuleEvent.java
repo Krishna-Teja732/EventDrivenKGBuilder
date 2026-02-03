@@ -11,7 +11,7 @@ import in.ac.iith.kgbuilder.database.schema.nodes.ActionType;
 import in.ac.iith.kgbuilder.database.schema.nodes.FlowAction;
 import in.ac.iith.kgbuilder.database.schema.nodes.FlowRule;
 import in.ac.iith.kgbuilder.database.schema.relations.HasActionType;
-import in.ac.iith.kgbuilder.database.repository.OpenFlowSwitchRepository;
+import in.ac.iith.kgbuilder.database.repository.ForwardingDeviceRepository;
 
 public class CreateFlowRuleEvent extends FlowRuleEvent {
 
@@ -23,7 +23,7 @@ public class CreateFlowRuleEvent extends FlowRuleEvent {
 	}
 
 	@Override
-	public void run(OpenFlowSwitchRepository switchRepository, boolean debugEnabled,
+	public void run(ForwardingDeviceRepository switchRepository, boolean debugEnabled,
 			List<Pair<String, String>> debugInfo) {
 		FlowRule flowRule = this.mapToFlowRule(debugEnabled, debugInfo);
 		FlowMatch flowMatch = flowRule.getFlowMatch();

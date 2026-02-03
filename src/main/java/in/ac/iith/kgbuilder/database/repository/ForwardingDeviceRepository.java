@@ -3,46 +3,43 @@ package in.ac.iith.kgbuilder.database.repository;
 import org.springframework.data.neo4j.repository.Neo4jRepository;
 import org.springframework.data.neo4j.repository.query.Query;
 
-import in.ac.iith.kgbuilder.database.schema.nodes.OpenFlowSwitch;
+import in.ac.iith.kgbuilder.database.schema.nodes.ForwardingDevice;
 
-public interface OpenFlowSwitchRepository extends Neo4jRepository<OpenFlowSwitch, Long> {
+public interface ForwardingDeviceRepository extends Neo4jRepository<ForwardingDevice, Long> {
 
 	/**
 	 * Creates a switch node with given datapath id
 	 **/
-	@Query("MERGE (:OpenFlowSwitch {datapathID: $datapathID})")
-	public void createSwitch(Long datapathID);
+	@Query("MERGE (:ForwardingDevice {nodeID: $nodeID})")
+	public void createSwitch(Long nodeID);
 
 	/**
-	 * Deletes a switch node with given datapath id and all its FlowTables
+	 * Deletes a switch node with given datapath id
 	 **/
-	@Query("MATCH (s:OpenFlowSwitch {datapathID: $datapathID})-[:HasFlowTable]->(table)\n"
-			+ "DETACH DELETE s, table")
-	public void deleteSwitch(Long datapathID);
+	@Query("MATCH (s:ForwardingDevice {nodeID: $nodeID})\n"
+			+ "DETACH DELETE s")
+	public void deleteSwitch(Long nodeID);
 
 	/**
-	 * Adds the FlowRule to the FlowTable of the given switch. This function
+	 * Adds the FlowRule to the given switch. This function
 	 * assumes that the FlowRule node alread exists.
 	 **/
-	@Query("MATCH (s:OpenFlowSwitch {datapathID: $datapathID})\n"
+	@Query("MATCH (s:ForwardingDevice {nodeID: $nodeID})\n"
 			+ "MATCH (rule:FlowRule {nodeID: $flowRuleNodeID})\n"
-			+ "MERGE (table:FlowTable {tableID: $tableID, datapathID: $datapathID, nodeID: :#{#datapathID +\":\"+ #tableID}})\n"
-			+ "MERGE (s)-[:HasFlowTable]->(table)\n"
-			+ "MERGE (table)-[r:HasFlowRule {priority: $priority, src: :#{#datapathID +\":\"+ #tableID}, dst: $flowRuleNodeID}]->(rule)")
-	public void addFlowRuleToSwitch(Long datapathID, int priority,
+			+ "MERGE (s)-[r:HasFlowRule {priority: $priority, src: $nodeID, dst: $flowRuleNodeID}]->(rule)")
+	public void addFlowRuleToSwitch(Long nodeID, int priority,
 			Long tableID,
 			String flowRuleNodeID);
 
 	/**
-	 * Deletes the flowrule from the FlowTable of the given switch. This function
+	 * Deletes the flowrule from the the given switch. This function
 	 * does not delete the FlowRule Node instead deletes the HasFlowRule relation
-	 * from the FlowTable to the FlowRule
+	 * from the ForwardingDevice to the FlowRule
 	 **/
-	@Query("MATCH (s:OpenFlowSwitch {datapathID: $datapathID})\n"
-			+ "MATCH (s)-[:HasFlowTable]->(table:FlowTable {nodeID: :#{#datapathID +\":\"+ #tableID}})\n"
-			+ "MATCH (table)-[r:HasFlowRule {priority: $priority}]->()-[:HasMatch]->(:FlowMatch {nodeID: $matchNodeID})\n"
+	@Query("MATCH (s:ForwardingDevice {nodeID: $nodeID})\n"
+			+ "MATCH (s)-[r:HasFlowRule {priority: $priority}]->()-[:HasMatch]->(:FlowMatch {nodeID: $matchNodeID})\n"
 			+ "DELETE r")
-	public void deleteFlowRuleFromSwitch(Long datapathID,
+	public void deleteFlowRuleFromSwitch(Long nodeID,
 			int priority,
 			Long tableID,
 			String matchNodeID);
@@ -121,16 +118,16 @@ public interface OpenFlowSwitchRepository extends Neo4jRepository<OpenFlowSwitch
 	 * destination switch does not exist, the destination switch node will be
 	 * created and the link is added to it
 	 */
-	@Query("MATCH (src:OpenFlowSwitch {datapathID: $src_dpid})\n"
-			+ "MERGE (dst:OpenFlowSwitch {datapathID: $dst_dpid})\n"
+	@Query("MATCH (src:ForwardingDevice {nodeID: $src_dpid})\n"
+			+ "MERGE (dst:ForwardingDevice {nodeID: $dst_dpid})\n"
 			+ "MERGE (src)-[link:ConnectedToSwitch {src_port: $src_port, dst_port: $dst_port}]->(dst)")
 	public void createLink(Long src_dpid, Long src_port, Long dst_dpid, Long dst_port);
 
 	/*
 	 * Deletes ConnectedToSwitch relation from src switch to dst switch if it exists
 	 */
-	@Query("MATCH (src:OpenFlowSwitch {datapathID: $src_dpid}) where src is not null\n"
-			+ "MATCH (dst:OpenFlowSwitch {datapathID: $dst_dpid}) where dst is not null\n"
+	@Query("MATCH (src:ForwardingDevice {nodeID: $src_dpid}) where src is not null\n"
+			+ "MATCH (dst:ForwardingDevice {nodeID: $dst_dpid}) where dst is not null\n"
 			+ "MATCH (src)-[link:ConnectedToSwitch {src_port: $src_port, dst_port: $dst_port}]->(dst)\n"
 			+ "DELETE link")
 	public void deleteLink(Long src_dpid, Long src_port, Long dst_dpid, Long dst_port);
@@ -139,9 +136,9 @@ public interface OpenFlowSwitchRepository extends Neo4jRepository<OpenFlowSwitch
 	 * Creates ConnectedToSwitch and ConnectedToHost relations between host and
 	 * switch.
 	 */
-	@Query("MATCH (switch:OpenFlowSwitch {datapathID: $datapathID})\n"
+	@Query("MATCH (switch:ForwardingDevice {nodeID: $nodeID})\n"
 			+ "MERGE (host:Host {nodeID: $mac})\n"
 			+ "MERGE (host)-[:ConnectedToSwitch {dst_port: $datapathPort}]->(switch)\n"
 			+ "MERGE (switch)-[:ConnectedToHost {src_port: $datapathPort}]->(host)")
-	public void createHost(String mac, Long datapathID, Long datapathPort);
+	public void createHost(String mac, Long nodeID, Long datapathPort);
 }

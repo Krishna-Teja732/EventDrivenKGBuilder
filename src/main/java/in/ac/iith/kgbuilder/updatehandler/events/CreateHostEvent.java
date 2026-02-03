@@ -5,7 +5,7 @@ import java.util.List;
 import org.springframework.data.util.Pair;
 
 import in.ac.iith.kgbuilder.api.dto.link.HostDTO;
-import in.ac.iith.kgbuilder.database.repository.OpenFlowSwitchRepository;
+import in.ac.iith.kgbuilder.database.repository.ForwardingDeviceRepository;
 
 public class CreateHostEvent extends Event {
 
@@ -17,7 +17,7 @@ public class CreateHostEvent extends Event {
 	}
 
 	@Override
-	public void run(OpenFlowSwitchRepository switchRepository, boolean debugEnabled,
+	public void run(ForwardingDeviceRepository switchRepository, boolean debugEnabled,
 			List<Pair<String, String>> debugInfo) {
 		switchRepository.createHost(
 				hostDTO.mac_address(),

@@ -10,16 +10,16 @@ import org.springframework.data.neo4j.core.schema.Relationship;
 import org.springframework.data.neo4j.core.schema.Relationship.Direction;
 
 @Node
-public class OpenFlowSwitch {
+public class ForwardingDevice {
 
 	@Id
-	private Long datapathID;
+	private Long nodeID;
 
 	@Relationship(type = "HasFlowTable", direction = Direction.OUTGOING)
 	private HashSet<FlowTable> flowTables = new HashSet<>();
 
-	public OpenFlowSwitch(Long datapathID) {
-		this.datapathID = datapathID;
+	public ForwardingDevice(Long nodeID) {
+		this.nodeID = nodeID;
 	}
 
 	public boolean hasFlowRule(Long tableID, int priority, FlowRule flowRule) {
@@ -53,7 +53,7 @@ public class OpenFlowSwitch {
 	}
 
 	private void addFlowTable(Long tableID) {
-		FlowTable flowTable = new FlowTable(tableID, this.datapathID);
+		FlowTable flowTable = new FlowTable(tableID, this.nodeID);
 		if (!this.flowTables.contains(flowTable)) {
 			this.flowTables.add(flowTable);
 		}
@@ -61,21 +61,21 @@ public class OpenFlowSwitch {
 
 	@Override
 	public boolean equals(Object object) {
-		if (!(object instanceof OpenFlowSwitch)) {
+		if (!(object instanceof ForwardingDevice)) {
 			return false;
 		}
-		OpenFlowSwitch openFlowSwitch = (OpenFlowSwitch) object;
-		return this.datapathID == openFlowSwitch.datapathID;
+		ForwardingDevice device = (ForwardingDevice) object;
+		return this.nodeID == device.nodeID;
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hashCode(this.datapathID);
+		return Objects.hashCode(this.nodeID);
 	}
 
 	@Override
 	public String toString() {
-		return String.format("OpenFlowSwitch[ dpid: %d, %s]", this.datapathID, this.flowTables);
+		return String.format("ForwardingDevice[ dpid: %d, %s]", this.nodeID, this.flowTables);
 	}
 
 }
