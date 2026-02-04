@@ -54,7 +54,7 @@ def flow_rule_reachability_helper(
     access_switch_port: int,
     src_host: str,
     dest_host: str,
-    limit=10000,
+    limit=10,
 ):
     test_host = None
     path: list[dict] = []
@@ -69,12 +69,22 @@ def flow_rule_reachability_helper(
                 "in_port": access_switch_port,
             }
         )
+        # get_next_switch = """
+        #     match (fe)-[:HasMatch]->(m)
+        #     match (m)-[:HasMatchType]->(:MatchType {matchField: 'eth_dst', matchValue: $dest_mac})
+        #     match (m)-[:HasMatchType]->(:MatchType {matchField: 'eth_src', matchValue: $src_mac})
+        #     match (fe)-[:HasAction]->()-[:HasActionType]->(out:ActionType {actionType: 'OUTPUT'})
+        #     match (s:ForwardingDevice {nodeID: $dpid})-[:HasFlowRule]->(fe)
+        #     optional match (s)-[slink:ConnectedToSwitch {src_port: toInteger(out.actionAttribute)}]->(s1)
+        #     optional match (s)-[:ConnectedToHost {src_port: toInteger(out.actionAttribute)}]->(h2:Host {nodeID: $dest_mac})
+        #     return s1, h2, fe.nodeID as flow_rule_id, slink.dst_port as access_switch_port
+        # """
         get_next_switch = """
             match (fe)-[:HasMatch]->(m)
             match (m)-[:HasMatchType]->(:MatchType {matchField: 'eth_dst', matchValue: $dest_mac})
-            match (m)-[:HasMatchType]->(:MatchType {matchField: 'eth_src', matchValue: $src_mac})
+            match (m)-[:HasMatchType]->(:MatchType {matchField: 'in_port', matchValue: toString($access_switch_port)})
             match (fe)-[:HasAction]->()-[:HasActionType]->(out:ActionType {actionType: 'OUTPUT'})
-            match (s:ForwardingDevice {nodeID: $dpid})-[:HasFlowRule]->(fe)
+            match (s:ForwardingDevice {nodeID: toInteger($dpid)})-[:HasFlowRule]->(fe)
             optional match (s)-[slink:ConnectedToSwitch {src_port: toInteger(out.actionAttribute)}]->(s1)
             optional match (s)-[:ConnectedToHost {src_port: toInteger(out.actionAttribute)}]->(h2:Host {nodeID: $dest_mac})
             return s1, h2, fe.nodeID as flow_rule_id, slink.dst_port as access_switch_port
@@ -82,7 +92,6 @@ def flow_rule_reachability_helper(
         # get_next_switch = """
         #     match (fe)-[:HasMatch]->(m)
         #     match (m)-[:HasMatchType]->(:MatchType {matchField: 'eth_dst', matchValue: $dest_mac})
-        #     match (m)-[:HasMatchType]->(:MatchType {matchField: 'in_port', matchValue: toString($access_switch_port)})
         #     match (fe)-[:HasAction]->()-[:HasActionType]->(out:ActionType {actionType: 'OUTPUT'})
         #     match (s:ForwardingDevice {nodeID: $dpid})-[:HasFlowRule]->(fe)
         #     optional match (s)-[slink:ConnectedToSwitch {src_port: toInteger(out.actionAttribute)}]->(s1)
