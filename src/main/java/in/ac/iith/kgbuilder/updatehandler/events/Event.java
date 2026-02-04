@@ -22,6 +22,7 @@ public abstract class Event {
 		this.datapathID = datapathID;
 		this.eventID = UUID.randomUUID().toString();
 		this.stopWatch = new StopWatch();
+		this.setEventQueued();
 	}
 
 	public String getEventID() {

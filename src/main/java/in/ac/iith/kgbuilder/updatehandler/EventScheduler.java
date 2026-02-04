@@ -71,8 +71,6 @@ public class EventScheduler {
 			if (!this.events.offer(event, 2, TimeUnit.SECONDS)) {
 				logger.error("Cannot Add {}: {} to the event queue. Queue is already full",
 						event.getClass().getSimpleName(), event.getEventID());
-			} else {
-				event.setEventQueued();
 			}
 		}
 
