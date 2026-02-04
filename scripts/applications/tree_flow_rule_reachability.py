@@ -32,12 +32,12 @@ def tree_flow_rule_reachability(tx: Transaction):
     iter = 0
     for src_host, dest_host, access_switch_dpid, access_switch_port in host_pairs:
         iter = iter + 1
-        print(f"\rProgress: {(iter/len(host_pairs))*100:0.2f}%", end="")
+        print(f"\rProgress: {(iter/len(host_pairs))*100:0.5f}%", end="")
         if not flow_rule_reachability_helper(
             tx, access_switch_dpid, access_switch_port, src_host, dest_host
         ):
             print(
-                f"\rSrc Host: {src_host}, cannot reach {dest_host}, via {hex(access_switch_dpid)}"
+                f"\rSrc Host: {src_host}, cannot reach {dest_host}, via {access_switch_dpid}"
             )
             unreachable_host_pairs += 1
     print("\nTotal number of host pairs: ", len(host_pairs))
@@ -70,14 +70,25 @@ def flow_rule_reachability_helper(
             }
         )
         get_next_switch = """
-            match (fe)-[:HasMatch]->(m)-[:HasMatchType]->(:MatchType {matchField: 'eth_dst', matchValue: $dest_mac})
-            match (fe)-[:HasMatch]->(m)-[:HasMatchType]->(:MatchType {matchField: 'eth_src', matchValue: $src_mac})
+            match (fe)-[:HasMatch]->(m)
+            match (m)-[:HasMatchType]->(:MatchType {matchField: 'eth_dst', matchValue: $dest_mac})
+            match (m)-[:HasMatchType]->(:MatchType {matchField: 'eth_src', matchValue: $src_mac})
             match (fe)-[:HasAction]->()-[:HasActionType]->(out:ActionType {actionType: 'OUTPUT'})
             match (s:ForwardingDevice {nodeID: $dpid})-[:HasFlowRule]->(fe)
             optional match (s)-[slink:ConnectedToSwitch {src_port: toInteger(out.actionAttribute)}]->(s1)
             optional match (s)-[:ConnectedToHost {src_port: toInteger(out.actionAttribute)}]->(h2:Host {nodeID: $dest_mac})
             return s1, h2, fe.nodeID as flow_rule_id, slink.dst_port as access_switch_port
         """
+        # get_next_switch = """
+        #     match (fe)-[:HasMatch]->(m)
+        #     match (m)-[:HasMatchType]->(:MatchType {matchField: 'eth_dst', matchValue: $dest_mac})
+        #     match (m)-[:HasMatchType]->(:MatchType {matchField: 'in_port', matchValue: toString($access_switch_port)})
+        #     match (fe)-[:HasAction]->()-[:HasActionType]->(out:ActionType {actionType: 'OUTPUT'})
+        #     match (s:ForwardingDevice {nodeID: $dpid})-[:HasFlowRule]->(fe)
+        #     optional match (s)-[slink:ConnectedToSwitch {src_port: toInteger(out.actionAttribute)}]->(s1)
+        #     optional match (s)-[:ConnectedToHost {src_port: toInteger(out.actionAttribute)}]->(h2:Host {nodeID: $dest_mac})
+        #     return s1, h2, fe.nodeID as flow_rule_id, slink.dst_port as access_switch_port
+        # """
         res = tx.run(
             get_next_switch,
             dpid=access_switch_dpid,
