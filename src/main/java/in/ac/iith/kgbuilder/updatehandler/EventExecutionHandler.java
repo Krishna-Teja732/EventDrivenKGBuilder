@@ -53,33 +53,14 @@ public class EventExecutionHandler {
 
 	public void createNewThread() {
 		EventExecutionThread thread = new EventExecutionThread(
-				threadNamePrefix + this.threadCount.getAndIncrement(),
-				eventScheduler, debugEnabled, eventMetricsWriter, eventInfoWriter,
-				nodeInfoWriter);
+				threadNamePrefix + this.threadCount.getAndIncrement());
 		thread.start();
 		threadGroup.add(thread);
 	}
 
 	private class EventExecutionThread extends Thread {
-		private final EventScheduler scheduler;
-
-		private final boolean debugEnabled;
-
-		private final AsynchronousFileWriter eventMetrics;
-
-		private final AsynchronousFileWriter eventInfo;
-
-		private final AsynchronousFileWriter nodeInfo;
-
-		public EventExecutionThread(String name, EventScheduler eventScheduler, boolean debugEnabled,
-				AsynchronousFileWriter eventMetrics, AsynchronousFileWriter eventInfo,
-				AsynchronousFileWriter nodeInfo) {
+		public EventExecutionThread(String name) {
 			super(name);
-			this.debugEnabled = debugEnabled;
-			this.scheduler = eventScheduler;
-			this.eventMetrics = eventMetrics;
-			this.eventInfo = eventInfo;
-			this.nodeInfo = nodeInfo;
 		}
 
 		@Override
@@ -87,7 +68,7 @@ public class EventExecutionHandler {
 			while (true) {
 				Long queueID = null;
 				try {
-					Pair<Long, List<Event>> result = scheduler.popEvents();
+					Pair<Long, List<Event>> result = eventScheduler.popEvents();
 					queueID = result.getFirst();
 					executeEvents(result.getSecond());
 				} catch (InterruptedException exception) {
@@ -96,7 +77,7 @@ public class EventExecutionHandler {
 				} catch (IOException exception) {
 					logger.warn("Cannot write debug output to file", exception);
 				} finally {
-					scheduler.resumeSchedule(queueID);
+					eventScheduler.resumeSchedule(queueID);
 				}
 			}
 		}
@@ -105,7 +86,7 @@ public class EventExecutionHandler {
 			List<Pair<String, String>> debugInfo = new ArrayList<>();
 			for (Event event : events) {
 				if (debugEnabled) {
-					eventInfo.write(String.format("%s,%s,%s,%s\n", Instant.now(),
+					eventInfoWriter.write(String.format("%s,%s,%s,%s\n", Instant.now(),
 							event.getEventID(), event.getClass().getSimpleName(),
 							"Processing"));
 				}
@@ -113,12 +94,12 @@ public class EventExecutionHandler {
 				event.run(deviceRepository, debugEnabled, debugInfo);
 				event.setEventComplete();
 				if (debugEnabled) {
-					eventMetrics.write(event.getExecutionTimeSummary());
+					eventMetricsWriter.write(event.getExecutionTimeSummary());
 					Instant instant = Instant.now();
-					eventInfo.write(String.format("%s,%s,%s,%s\n", instant,
+					eventInfoWriter.write(String.format("%s,%s,%s,%s\n", instant,
 							event.getEventID(), event.getClass().getSimpleName(),
 							"Finished"));
-					nodeInfo.write(debugInfo.stream()
+					nodeInfoWriter.write(debugInfo.stream()
 							.map(InfoLine -> String.format("%s,%s,%s,%s\n", instant,
 									event.getEventID(), InfoLine.getFirst(),
 									InfoLine.getSecond()))
