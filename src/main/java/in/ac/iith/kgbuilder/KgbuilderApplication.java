@@ -18,6 +18,7 @@ import in.ac.iith.kgbuilder.utils.AsynchronousFileWriter;
 
 @SpringBootApplication
 public class KgbuilderApplication {
+
 	@Value("${database.constraints.create:false}")
 	boolean createDBConstraints;
 

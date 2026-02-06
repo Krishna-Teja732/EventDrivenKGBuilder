@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
@@ -21,34 +22,42 @@ import in.ac.iith.kgbuilder.database.repository.ForwardingDeviceRepository;
 @Service
 public class EventExecutionHandler {
 
-	private ForwardingDeviceRepository deviceRepository;
+	private final Logger logger = LoggerFactory.getLogger(this.getClass());
 
-	private final Logger logger;
-
-	private final int threadCount;
+	private final AtomicInteger threadCount = new AtomicInteger(1);
 
 	private final String threadNamePrefix = this.getClass().getSimpleName() + "-thread-";
 
-	private final EventExecutionThread[] threadGroup;
+	private final List<EventExecutionThread> threadGroup = new ArrayList<>();
 
-	public EventExecutionHandler(@Value("${event.debug:false}") boolean debugEnabled,
-			@Autowired EventScheduler eventScheduler,
-			@Autowired ForwardingDeviceRepository deviceRepository,
-			@Autowired @Qualifier("eventMetricsFile") AsynchronousFileWriter eventMetricsWriter,
-			@Autowired @Qualifier("eventInfoFile") AsynchronousFileWriter eventInfoWriter,
-			@Autowired @Qualifier("nodeInfoFile") AsynchronousFileWriter nodeInfoWriter) {
+	@Value("${event.debug:false}")
+	private boolean debugEnabled;
 
-		this.deviceRepository = deviceRepository;
-		this.threadCount = Runtime.getRuntime().availableProcessors();
-		this.logger = LoggerFactory.getLogger(this.getClass());
+	@Autowired
+	private EventScheduler eventScheduler;
 
-		this.threadGroup = new EventExecutionThread[threadCount];
-		for (int threadNum = 1; threadNum <= threadCount; threadNum++) {
-			threadGroup[threadNum - 1] = new EventExecutionThread(threadNamePrefix + threadNum,
-					eventScheduler, debugEnabled, eventMetricsWriter, eventInfoWriter,
-					nodeInfoWriter);
-			threadGroup[threadNum - 1].start();
-		}
+	@Autowired
+	private ForwardingDeviceRepository deviceRepository;
+
+	@Autowired
+	@Qualifier("eventMetricsFile")
+	private AsynchronousFileWriter eventMetricsWriter;
+
+	@Autowired
+	@Qualifier("eventInfoFile")
+	private AsynchronousFileWriter eventInfoWriter;
+
+	@Autowired
+	@Qualifier("nodeInfoFile")
+	private AsynchronousFileWriter nodeInfoWriter;
+
+	public void createNewThread() {
+		EventExecutionThread thread = new EventExecutionThread(
+				threadNamePrefix + this.threadCount.getAndIncrement(),
+				eventScheduler, debugEnabled, eventMetricsWriter, eventInfoWriter,
+				nodeInfoWriter);
+		thread.start();
+		threadGroup.add(thread);
 	}
 
 	private class EventExecutionThread extends Thread {

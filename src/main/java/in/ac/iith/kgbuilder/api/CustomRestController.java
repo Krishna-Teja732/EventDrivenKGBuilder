@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import in.ac.iith.kgbuilder.api.dto.link.HostDTO;
 import in.ac.iith.kgbuilder.api.dto.link.LinkDTO;
 import in.ac.iith.kgbuilder.api.dto.flowrule.FlowRuleDTO;
+import in.ac.iith.kgbuilder.updatehandler.EventExecutionHandler;
 import in.ac.iith.kgbuilder.updatehandler.EventScheduler;
 import in.ac.iith.kgbuilder.updatehandler.events.*;
 import in.ac.iith.kgbuilder.utils.AsynchronousFileWriter;
@@ -28,6 +29,9 @@ public class CustomRestController {
 
 	@Autowired
 	private EventScheduler eventScheduler;
+
+	@Autowired
+	private EventExecutionHandler eventExecutionHandler;
 
 	@Autowired
 	@Qualifier("eventInfoFile")
@@ -42,6 +46,7 @@ public class CustomRestController {
 	private ResponseEntity createSwitch(@PathVariable Long datapathID) {
 		Event event = new CreateSwitchEvent(datapathID);
 		eventScheduler.createEventQueue(datapathID);
+		eventExecutionHandler.createNewThread();
 		return pushEventHelper(event);
 	}
 
