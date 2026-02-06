@@ -13,7 +13,7 @@ def physical_reachability(tx: Transaction):
     QUERY = """
         match (h1:Host)
         match (h2:Host) where h1.nodeID <> h2.nodeID
-        match (dest_dpid:OpenFlowSwitch)-[r:ConnectedToHost]->(h2)
+        match (dest_dpid:ForwardingDevice)-[r:ConnectedToHost]->(h2)
         match path = shortestpath((h1)-[:ConnectedToSwitch*]->(dest_dpid))
         return h1.nodeID as src, h2.nodeID as dest
     """
