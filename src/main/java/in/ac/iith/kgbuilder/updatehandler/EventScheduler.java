@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
@@ -13,6 +14,7 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.util.Pair;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Value;
 
@@ -37,10 +39,24 @@ public class EventScheduler {
 		eventQueueMap.put(queueID, queue);
 	}
 
-	public void pushEvent(Long queueID, Event event) throws InterruptedException {
+	public boolean pushEvent(Long queueID, Event event) throws InterruptedException {
 		EventQueue eventQueue = eventQueueMap.get(queueID);
-		eventQueue.addEvent(event);
+		boolean isAdded = eventQueue.addEvent(event);
 		schedule.add(eventQueue);
+		return isAdded;
+	}
+
+	@Async("push-events-vthread-executor")
+	public CompletableFuture<Boolean> pushEventAsync(Long queueID, Event event) {
+		EventQueue eventQueue = eventQueueMap.get(queueID);
+		try {
+			boolean isAdded = eventQueue.addEvent(event);
+			schedule.add(eventQueue);
+			return CompletableFuture.completedFuture(isAdded);
+		} catch (InterruptedException e) {
+			this.logger.error("Cannot add event to event queue", e);
+			return CompletableFuture.failedFuture(e);
+		}
 	}
 
 	public Pair<Long, List<Event>> popEvents() throws InterruptedException {
@@ -67,11 +83,13 @@ public class EventScheduler {
 			this.isScheduled = false;
 		}
 
-		public void addEvent(Event event) throws InterruptedException {
+		public boolean addEvent(Event event) throws InterruptedException {
 			if (!this.events.offer(event, 2, TimeUnit.SECONDS)) {
 				logger.error("Cannot Add {}: {} to the event queue. Queue is already full",
 						event.getClass().getSimpleName(), event.getEventID());
+				return false;
 			}
+			return true;
 		}
 
 		public List<Event> removeAllEvents() {

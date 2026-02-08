@@ -94,10 +94,7 @@ public class CustomRestController {
 
 	private ResponseEntity pushEventHelper(Event event) {
 		try {
-			eventScheduler.pushEvent(event.getDatapathID(), event);
-		} catch (InterruptedException exception) {
-			this.logger.error("Push event to queue interrupted", exception);
-			return ResponseEntity.internalServerError().build();
+			eventScheduler.pushEventAsync(event.getDatapathID(), event);
 		} catch (NullPointerException exception) {
 			this.logger.warn("Event queue does not exist", exception);
 			return ResponseEntity.badRequest()

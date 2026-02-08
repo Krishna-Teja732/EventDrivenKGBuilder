@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -106,5 +108,10 @@ public class KgbuilderApplication {
 			writer.write("TimeStamp,EventID,NodeType,NodeID\n");
 		}
 		return writer;
+	}
+
+	@Bean(name = "push-events-vthread-executor")
+	public ExecutorService virtualThreadExecutor() {
+		return Executors.newVirtualThreadPerTaskExecutor();
 	}
 }
