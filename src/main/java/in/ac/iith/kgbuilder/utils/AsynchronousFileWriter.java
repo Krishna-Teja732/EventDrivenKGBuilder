@@ -15,26 +15,30 @@ import org.slf4j.LoggerFactory;
 
 public class AsynchronousFileWriter extends Thread {
 
-	private final LinkedList<String> logsList;
+	private final LinkedList<String> logsList = new LinkedList<>();
 
-	private final ReentrantLock lock;
+	private final ReentrantLock lock = new ReentrantLock();
 
-	private final Condition nonEmptyLogs;
+	private final Condition nonEmptyLogs = this.lock.newCondition();
+
+	private final Logger logger = LoggerFactory.getLogger(this.getClass());
+
+	private boolean fileExists = true;
 
 	private final BufferedWriter fileWriter;
 
-	private final Logger logger;
-
-	public AsynchronousFileWriter(Path outputFilePath) throws IOException {
+	public AsynchronousFileWriter(Path outputFilePath, boolean append) throws IOException {
+		super("logwriter-thread");
 		Files.createDirectories(outputFilePath.getParent());
 		if (!Files.exists(outputFilePath)) {
+			fileExists = false;
 			Files.createFile(outputFilePath);
 		}
-		this.logsList = new LinkedList<>();
-		this.lock = new ReentrantLock();
-		this.nonEmptyLogs = lock.newCondition();
-		this.fileWriter = new BufferedWriter(new FileWriter(outputFilePath.toFile()));
-		this.logger = LoggerFactory.getLogger(this.getClass());
+		this.fileWriter = new BufferedWriter(new FileWriter(outputFilePath.toFile(), append));
+	}
+
+	public boolean fileExists() {
+		return this.fileExists;
 	}
 
 	public void write(String message) {

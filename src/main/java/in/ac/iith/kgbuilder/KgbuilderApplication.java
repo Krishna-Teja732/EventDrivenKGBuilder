@@ -76,9 +76,11 @@ public class KgbuilderApplication {
 	public AsynchronousFileWriter debugEventsMetrics(@Value("${event.debug.output.dir:debug}") String outputDir)
 			throws IOException {
 		Path outputFilePath = Paths.get(outputDir, "event_metrics.csv").toAbsolutePath();
-		AsynchronousFileWriter writer = new AsynchronousFileWriter(outputFilePath);
+		AsynchronousFileWriter writer = new AsynchronousFileWriter(outputFilePath, true);
 		writer.start();
-		writer.write("TimeStamp,EventID,EventType,QueuingDelay(ns),ExecutionTime(ns),TotalTime(ns)\n");
+		if (!writer.fileExists()) {
+			writer.write("TimeStamp,EventID,EventType,QueuingDelay(ns),ExecutionTime(ns),TotalTime(ns)\n");
+		}
 		return writer;
 	}
 
@@ -86,9 +88,11 @@ public class KgbuilderApplication {
 	public AsynchronousFileWriter debugEventsInfo(@Value("${event.debug.output.dir:debug}") String outputDir)
 			throws IOException {
 		Path outputFilePath = Paths.get(outputDir, "event_info.csv").toAbsolutePath();
-		AsynchronousFileWriter writer = new AsynchronousFileWriter(outputFilePath);
+		AsynchronousFileWriter writer = new AsynchronousFileWriter(outputFilePath, true);
 		writer.start();
-		writer.write("TimeStamp,EventID,EventType,EventPhase\n");
+		if (!writer.fileExists()) {
+			writer.write("TimeStamp,EventID,EventType,EventPhase\n");
+		}
 		return writer;
 	}
 
@@ -96,9 +100,11 @@ public class KgbuilderApplication {
 	public AsynchronousFileWriter debugNodeInfo(@Value("${event.debug.output.dir:debug}") String outputDir)
 			throws IOException {
 		Path outputFilePath = Paths.get(outputDir, "node_info.csv").toAbsolutePath();
-		AsynchronousFileWriter writer = new AsynchronousFileWriter(outputFilePath);
+		AsynchronousFileWriter writer = new AsynchronousFileWriter(outputFilePath, true);
 		writer.start();
-		writer.write("TimeStamp,EventID,NodeType,NodeID\n");
+		if (!writer.fileExists()) {
+			writer.write("TimeStamp,EventID,NodeType,NodeID\n");
+		}
 		return writer;
 	}
 }

@@ -53,7 +53,7 @@
     - [x] Event processing 
     - [ ] Neo4j transactions
 - [x] Add KG Application scripts
-- [ ] Try acquiring exclusive locks
+- [x] Try acquiring exclusive locks
 - [ ] Check if indexes are a overhead or improvement
 
 ~~- [ ] Update mininet topo at runtime
