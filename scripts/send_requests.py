@@ -55,9 +55,9 @@ def create_batch_req(arr: list[dict], rate_limit=1000) -> list[list[dict]]:
     return result
 
 
-def send_requests(bath_requests: list[list[dict]], requests_len: int):
+def send_requests(batch_requests: list[list[dict]], requests_len: int, enable_rate_limit: bool):
     req_count = 0
-    for batch in bath_requests:
+    for batch in batch_requests:
         print(f"\rSending requests: {req_count}/{requests_len}", end="")
         start = time()
         for request in batch:
@@ -69,6 +69,12 @@ def send_requests(bath_requests: list[list[dict]], requests_len: int):
             sleep(offset)
 
     print(f"\rSending requests: {req_count}/{requests_len}", end="")
+
+
+def main(mod: str, rlim: int, enable_rate_limit: bool):
+    requests = read_file(mod)
+    batch_req = create_batch_req(read_file(mod), int(rlim))
+    send_requests(batch_req, len(requests), enable_rate_limit)
 
 
 if __name__ == "__main__":
@@ -87,6 +93,5 @@ if __name__ == "__main__":
     if args.rlim is not None:
         rate_limit = args.rlim
         enable_rate_limit = True
-    requests = read_file(mod)
-    batch_req = create_batch_req(read_file(mod), int(rate_limit))
-    send_requests(batch_req, len(requests))
+
+    main(mod, rate_limit, enable_rate_limit)

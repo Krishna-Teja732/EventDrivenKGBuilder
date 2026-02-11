@@ -38,6 +38,10 @@ def do_exp(name, rate, count = 10):
         sleep(10)
         print("\n----------------Terminating KG Builder----------------\n")
 
+        # Stop docker
+        # Remove ../docker/neo4j/data folder
+        # Restart docker
+
     sleep(10)
     for file in ["event_metrics", "node_info", "event_info"]:
         file_path = cur_dir.joinpath("debug", f"{file}.csv")
