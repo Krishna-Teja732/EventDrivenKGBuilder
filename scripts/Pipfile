@@ -9,6 +9,7 @@ pandas = "*"
 requests = "*"
 seaborn = "*"
 neo4j = "*"
+psutil = "*"
 
 [dev-packages]
 
