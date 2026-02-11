@@ -5,6 +5,8 @@ services:
     restart: always
     volumes:
       - ./neo4j/data:/data
+    privileged: true
+    network_mode: host
     environment:
       - NEO4J_AUTH=neo4j/defaultGraphDB
       - NEO4J_apoc_export_file_enabled=true
