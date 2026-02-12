@@ -141,6 +141,14 @@ def print_event_delay_stats(event_metrics: pd.DataFrame):
     print("\n----------Quant----------")
     print("P99 Total delay(ms): ", event_metrics["TotalTime(ms)"].quantile(0.99))
     print("P95 Total delay(ms): ", event_metrics["TotalTime(ms)"].quantile(0.95))
+    print("P90 Total delay(ms): ", event_metrics["TotalTime(ms)"].quantile(0.90))
+    print("P50 Total delay(ms): ", event_metrics["TotalTime(ms)"].quantile(0.50))
+
+    event_rate = 200
+    print(f"{event_rate},{event_metrics["TotalTime(ms)"].quantile(0.99)},p99")
+    print(f"{event_rate},{event_metrics["TotalTime(ms)"].quantile(0.95)},p95")
+    print(f"{event_rate},{event_metrics["TotalTime(ms)"].quantile(0.90)},p90")
+    print(f"{event_rate},{event_metrics["TotalTime(ms)"].quantile(0.50)},p50")
     print("\n\n")
 
 

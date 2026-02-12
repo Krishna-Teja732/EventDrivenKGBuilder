@@ -10,8 +10,11 @@ services:
     cap_add:
       - SYS_NICE
     ulimits:
-      rtprio: 98
-    command: "chrt -r 98 neo4j console"
+      rtprio:
+        hard: 98
+        soft: 98
+    entrypoint: "chrt -r 98 tini -g -- /startup/docker-entrypoint.sh"
+    command: "neo4j"
     environment:
       - NEO4J_AUTH=neo4j/defaultGraphDB
       - NEO4J_apoc_export_file_enabled=true
