@@ -7,6 +7,11 @@ services:
       - ./neo4j/data:/data
     privileged: true
     network_mode: host
+    cap_add:
+      - SYS_NICE
+    ulimits:
+      rtprio: 98
+    command: "chrt -r 98 neo4j console"
     environment:
       - NEO4J_AUTH=neo4j/defaultGraphDB
       - NEO4J_apoc_export_file_enabled=true
