@@ -23,21 +23,24 @@ abstract class FlowRuleEvent extends Event {
 	protected int priority;
 	protected FlowRuleDTO flowRuleDTO;
 
-	public FlowRuleEvent(Long datapathID, Long tableID, int priority, FlowRuleDTO flowRuleDTO) {
-		super(datapathID);
+	public FlowRuleEvent(Long datapathID,
+			Long tableID,
+			int priority,
+			FlowRuleDTO flowRuleDTO,
+			ForwardingDeviceRepository deviceRepository) {
+
+		super(datapathID, deviceRepository);
 		this.tableID = tableID;
 		this.priority = priority;
 		this.flowRuleDTO = flowRuleDTO;
 	}
 
-	public FlowRule mapToFlowRule(boolean debugEnabled, List<Pair<String, String>> nodeInfo) {
+	public FlowRule mapToFlowRule(List<Pair<String, String>> nodeInfo) {
 		HashSet<MatchType> matchTypes = new HashSet<>();
 		for (String matchFieldString : flowRuleDTO.oxm_fields().keySet()) {
 			MatchType matchType = new MatchType(matchFieldString,
 					flowRuleDTO.oxm_fields().get(matchFieldString));
-			if (debugEnabled) {
-				nodeInfo.add(Pair.of(matchType.getClass().getSimpleName(), matchType.getNodeID()));
-			}
+			nodeInfo.add(Pair.of(matchType.getClass().getSimpleName(), matchType.getNodeID()));
 			matchTypes.add(matchType);
 		}
 
@@ -53,19 +56,15 @@ abstract class FlowRuleEvent extends Event {
 			ActionType actionType = new ActionType("OUTPUT",
 					String.valueOf(iterator.next().ofpActionOutput().port()));
 			hasActionTypes.add(new HasActionType(order, actionType));
-			if (debugEnabled) {
-				nodeInfo.add(Pair.of(actionType.getClass().getSimpleName(), actionType.getNodeID()));
-			}
+			nodeInfo.add(Pair.of(actionType.getClass().getSimpleName(), actionType.getNodeID()));
 		}
 		FlowMatch flowMatch = new FlowMatch(matchTypes);
 		FlowAction flowAction = new FlowAction(hasActionTypes);
 		FlowRule flowRule = new FlowRule(flowMatch, flowAction);
 
-		if (debugEnabled) {
-			nodeInfo.add(Pair.of(flowMatch.getClass().getSimpleName(), flowMatch.getNodeID()));
-			nodeInfo.add(Pair.of(flowAction.getClass().getSimpleName(), flowAction.getNodeID()));
-			nodeInfo.add(Pair.of(flowRule.getClass().getSimpleName(), flowRule.getNodeID()));
-		}
+		nodeInfo.add(Pair.of(flowMatch.getClass().getSimpleName(), flowMatch.getNodeID()));
+		nodeInfo.add(Pair.of(flowAction.getClass().getSimpleName(), flowAction.getNodeID()));
+		nodeInfo.add(Pair.of(flowRule.getClass().getSimpleName(), flowRule.getNodeID()));
 
 		return flowRule;
 	}

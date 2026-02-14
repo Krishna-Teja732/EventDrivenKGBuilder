@@ -1,6 +1,7 @@
 package in.ac.iith.kgbuilder.updatehandler.events;
 
 import java.util.List;
+import java.util.ArrayList;
 
 import org.springframework.data.util.Pair;
 
@@ -18,48 +19,50 @@ public class CreateFlowRuleEvent extends FlowRuleEvent {
 	public CreateFlowRuleEvent(Long datapathID,
 			Long tableID,
 			int priority,
-			FlowRuleDTO flowRuleDTO) {
-		super(datapathID, tableID, priority, flowRuleDTO);
+			FlowRuleDTO flowRuleDTO, ForwardingDeviceRepository deviceRepository) {
+		super(datapathID, tableID, priority, flowRuleDTO, deviceRepository);
 	}
 
 	@Override
-	public void run(ForwardingDeviceRepository switchRepository, boolean debugEnabled,
-			List<Pair<String, String>> debugInfo) {
-		FlowRule flowRule = this.mapToFlowRule(debugEnabled, debugInfo);
+	public List<Pair<String, String>> execute() {
+		List<Pair<String, String>> nodeInfo = new ArrayList<>();
+		FlowRule flowRule = this.mapToFlowRule(nodeInfo);
 		FlowMatch flowMatch = flowRule.getFlowMatch();
 		FlowAction flowAction = flowRule.getFlowAction();
 
-		if (!switchRepository.flowRuleExists(flowRule.getNodeID())) {
+		if (!deviceRepository.flowRuleExists(flowRule.getNodeID())) {
 
-			if (!switchRepository.flowMatchExists(flowMatch.getNodeID())) {
-				switchRepository.createFlowMatch(flowMatch.getNodeID());
+			if (!deviceRepository.flowMatchExists(flowMatch.getNodeID())) {
+				deviceRepository.createFlowMatch(flowMatch.getNodeID());
 
 				for (MatchType matchType : flowMatch.getMatchTypes()) {
-					switchRepository.createMatchType(matchType.getMatchField(),
+					deviceRepository.createMatchType(matchType.getMatchField(),
 							matchType.getMatchValue(), matchType.getNodeID(),
 							flowMatch.getNodeID());
 				}
 			}
 
-			if (!switchRepository.flowActionExists(flowAction.getNodeID())) {
-				switchRepository.createFlowAction(flowAction.getNodeID());
+			if (!deviceRepository.flowActionExists(flowAction.getNodeID())) {
+				deviceRepository.createFlowAction(flowAction.getNodeID());
 
 				for (HasActionType hasActionType : flowAction.getHasActionTypes()) {
 					ActionType actionType = hasActionType.getActionType();
 					int order = hasActionType.getOrder();
-					switchRepository.createActionType(actionType.getActionType(),
+					deviceRepository.createActionType(actionType.getActionType(),
 							actionType.getActionAttribute(),
 							actionType.getNodeID(), order, flowAction.getNodeID());
 				}
 			}
 
-			switchRepository.createFlowRule(flowRule.getNodeID(),
+			deviceRepository.createFlowRule(flowRule.getNodeID(),
 					flowMatch.getNodeID(),
 					flowAction.getNodeID());
 		}
 
-		switchRepository.addFlowRuleToSwitch(datapathID, priority, tableID,
+		deviceRepository.addFlowRuleToSwitch(datapathID, priority, tableID,
 				flowRule.getNodeID());
+
+		return nodeInfo;
 	}
 
 }

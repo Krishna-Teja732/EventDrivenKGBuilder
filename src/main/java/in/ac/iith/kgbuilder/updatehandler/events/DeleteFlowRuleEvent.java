@@ -1,5 +1,6 @@
 package in.ac.iith.kgbuilder.updatehandler.events;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.data.util.Pair;
@@ -14,19 +15,20 @@ public class DeleteFlowRuleEvent extends FlowRuleEvent {
 	public DeleteFlowRuleEvent(Long datapathID,
 			Long tableID,
 			int priority,
-			FlowRuleDTO flowRuleDTO) {
-		super(datapathID, tableID, priority, flowRuleDTO);
+			FlowRuleDTO flowRuleDTO,
+			ForwardingDeviceRepository deviceRepository) {
+		super(datapathID, tableID, priority, flowRuleDTO, deviceRepository);
 	}
 
 	@Override
-	public void run(ForwardingDeviceRepository switchRepository, boolean debugEnabled,
-			List<Pair<String, String>> debugInfo) {
-		FlowRule flowRule = this.mapToFlowRule(debugEnabled, debugInfo);
+	public List<Pair<String, String>> execute() {
+		FlowRule flowRule = this.mapToFlowRule(new ArrayList<>());
 		FlowMatch flowMatch = flowRule.getFlowMatch();
-		switchRepository.deleteFlowRuleFromSwitch(datapathID,
+		deviceRepository.deleteFlowRuleFromSwitch(datapathID,
 				priority,
 				tableID,
 				flowMatch.getNodeID());
+		return List.of();
 	}
 
 }

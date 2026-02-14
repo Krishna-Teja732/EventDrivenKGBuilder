@@ -4,13 +4,15 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import org.neo4j.driver.exceptions.TransientException;
+import org.springframework.core.retry.Retryable;
 import org.springframework.data.util.Pair;
 import org.springframework.util.StopWatch;
 import org.springframework.util.StopWatch.TaskInfo;
 
 import in.ac.iith.kgbuilder.database.repository.ForwardingDeviceRepository;
 
-public abstract class Event {
+public abstract class Event implements Retryable<List<Pair<String, String>>> {
 
 	protected Long datapathID;
 
@@ -18,12 +20,17 @@ public abstract class Event {
 
 	protected final StopWatch stopWatch;
 
-	public Event(Long datapathID) {
+	protected ForwardingDeviceRepository deviceRepository;
+
+	public Event(Long datapathID, ForwardingDeviceRepository deviceRepository) {
 		this.datapathID = datapathID;
 		this.eventID = UUID.randomUUID().toString();
 		this.stopWatch = new StopWatch();
+		this.deviceRepository = deviceRepository;
 		this.setEventQueued();
 	}
+
+	public abstract List<Pair<String, String>> execute() throws TransientException;
 
 	public String getEventID() {
 		return eventID;
@@ -32,9 +39,6 @@ public abstract class Event {
 	public Long getDatapathID() {
 		return datapathID;
 	}
-
-	abstract public void run(ForwardingDeviceRepository switchRepository, boolean debugEnabled,
-			List<Pair<String, String>> debugInfo);
 
 	public void setEventQueued() {
 		stopWatch.start("queued");

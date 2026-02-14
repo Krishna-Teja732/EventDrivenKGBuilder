@@ -11,18 +11,18 @@ import in.ac.iith.kgbuilder.database.repository.ForwardingDeviceRepository;
 public class DeleteLinkEvent extends Event {
 	private LinkDTO linkDTO;
 
-	public DeleteLinkEvent(Long datapathID, LinkDTO linkDTO) {
-		super(datapathID);
+	public DeleteLinkEvent(Long datapathID, LinkDTO linkDTO, ForwardingDeviceRepository deviceRepository) {
+		super(datapathID, deviceRepository);
 		this.linkDTO = linkDTO;
 	}
 
 	@Override
-	public void run(ForwardingDeviceRepository switchRepository, boolean debugEnabled,
-			List<Pair<String, String>> debugInfo) {
+	public List<Pair<String, String>> execute() {
 		PortDTO src = linkDTO.src_port();
 		PortDTO dst = linkDTO.dst_port();
+		deviceRepository.deleteLink(src.datapathID(), src.port_no(), dst.datapathID(), dst.port_no());
 
-		switchRepository.deleteLink(src.datapathID(), src.port_no(), dst.datapathID(), dst.port_no());
+		return List.of();
 	}
 
 }

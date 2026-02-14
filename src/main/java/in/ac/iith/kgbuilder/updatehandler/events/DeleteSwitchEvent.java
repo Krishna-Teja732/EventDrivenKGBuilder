@@ -8,14 +8,14 @@ import in.ac.iith.kgbuilder.database.repository.ForwardingDeviceRepository;
 
 public class DeleteSwitchEvent extends Event {
 
-	public DeleteSwitchEvent(Long datapathID) {
-		super(datapathID);
+	public DeleteSwitchEvent(Long datapathID, ForwardingDeviceRepository deviceRepository) {
+		super(datapathID, deviceRepository);
 	}
 
 	@Override
-	public void run(ForwardingDeviceRepository switchRepository, boolean debugEnabled,
-			List<Pair<String, String>> debugInfo) {
-		switchRepository.deleteSwitch(datapathID);
+	public List<Pair<String, String>> execute() {
+		deviceRepository.deleteSwitch(datapathID);
+		return List.of();
 	}
 
 }

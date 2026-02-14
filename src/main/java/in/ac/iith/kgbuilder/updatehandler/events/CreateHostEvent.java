@@ -11,17 +11,18 @@ public class CreateHostEvent extends Event {
 
 	private HostDTO hostDTO;
 
-	public CreateHostEvent(Long datapathID, HostDTO hostDTO) {
-		super(datapathID);
+	public CreateHostEvent(Long datapathID, HostDTO hostDTO, ForwardingDeviceRepository deviceRepository) {
+		super(datapathID, deviceRepository);
 		this.hostDTO = hostDTO;
 	}
 
 	@Override
-	public void run(ForwardingDeviceRepository switchRepository, boolean debugEnabled,
-			List<Pair<String, String>> debugInfo) {
-		switchRepository.createHost(
+	public List<Pair<String, String>> execute() {
+		deviceRepository.createHost(
 				hostDTO.mac_address(),
 				hostDTO.port().datapathID(),
 				hostDTO.port().port_no());
+
+		return List.of();
 	}
 }

@@ -1,6 +1,6 @@
 package in.ac.iith.kgbuilder.updatehandler;
 
-import java.io.IOException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,6 +14,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.retry.RetryException;
+import org.springframework.core.retry.RetryTemplate;
+import org.springframework.core.retry.RetryPolicy;
+import org.neo4j.driver.exceptions.TransientException;
+import jakarta.annotation.PreDestroy;
 
 import in.ac.iith.kgbuilder.updatehandler.events.Event;
 import in.ac.iith.kgbuilder.utils.AsynchronousFileWriter;
@@ -30,14 +35,21 @@ public class EventExecutionHandler {
 
 	private final List<EventExecutionThread> threadGroup = new ArrayList<>();
 
+	private final RetryTemplate retryTemplate = new RetryTemplate(
+			RetryPolicy.builder()
+					.predicate((exception) -> exception.getCause() instanceof TransientException)
+					.maxRetries(5)
+					.delay(Duration.ofMillis(200))
+					.jitter(Duration.ofMillis(10))
+					.multiplier(2)
+					.maxDelay(Duration.ofSeconds(2))
+					.build());
+
 	@Value("${event.debug:false}")
 	private boolean debugEnabled;
 
 	@Autowired
 	private EventScheduler eventScheduler;
-
-	@Autowired
-	private ForwardingDeviceRepository deviceRepository;
 
 	@Autowired
 	@Qualifier("eventMetricsFile")
@@ -58,6 +70,13 @@ public class EventExecutionHandler {
 		threadGroup.add(thread);
 	}
 
+	@PreDestroy
+	private void stopThreads() {
+		for (EventExecutionThread thread : threadGroup) {
+			thread.interrupt();
+		}
+	}
+
 	private class EventExecutionThread extends Thread {
 		public EventExecutionThread(String name) {
 			super(name);
@@ -65,47 +84,52 @@ public class EventExecutionHandler {
 
 		@Override
 		public void run() {
-			while (true) {
+			while (!isInterrupted()) {
+				Pair<Long, List<Event>> result = null;
 				Long queueID = null;
 				try {
-					Pair<Long, List<Event>> result = eventScheduler.popEvents();
+					result = eventScheduler.popEvents();
 					queueID = result.getFirst();
-					executeEvents(result.getSecond());
-				} catch (InterruptedException exception) {
-					logger.error("Thread interrupted when processing events", exception);
+				} catch (InterruptedException e) {
+					this.interrupt();
 					break;
-				} catch (IOException exception) {
-					logger.warn("Cannot write debug output to file", exception);
-				} finally {
-					eventScheduler.resumeSchedule(queueID);
 				}
+
+				for (Event event : result.getSecond()) {
+					try {
+						executeEvent(event);
+					} catch (RetryException e) {
+						logger.error("Cannot complete event after retries: ", e);
+					} catch (Exception e) {
+						logger.error("Uncaught Exception: ", e);
+					}
+				}
+				eventScheduler.resumeSchedule(queueID);
 			}
 		}
 
-		public void executeEvents(List<Event> events) throws InterruptedException, IOException {
-			List<Pair<String, String>> debugInfo = new ArrayList<>();
-			for (Event event : events) {
-				if (debugEnabled) {
-					eventInfoWriter.write(String.format("%s,%s,%s,%s\n", Instant.now(),
-							event.getEventID(), event.getClass().getSimpleName(),
-							"Processing"));
-				}
-				event.setEventExecutionStart();
-				event.run(deviceRepository, debugEnabled, debugInfo);
-				event.setEventComplete();
-				if (debugEnabled) {
-					eventMetricsWriter.write(event.getExecutionTimeSummary());
-					Instant instant = Instant.now();
-					eventInfoWriter.write(String.format("%s,%s,%s,%s\n", instant,
-							event.getEventID(), event.getClass().getSimpleName(),
-							"Finished"));
-					nodeInfoWriter.write(debugInfo.stream()
-							.map(InfoLine -> String.format("%s,%s,%s,%s\n", instant,
-									event.getEventID(), InfoLine.getFirst(),
-									InfoLine.getSecond()))
-							.collect(Collectors.toList()));
-					debugInfo.clear();
-				}
+		public void executeEvent(Event event) throws RetryException {
+			if (debugEnabled) {
+				eventInfoWriter.write(String.format("%s,%s,%s,%s\n", Instant.now(),
+						event.getEventID(), event.getClass().getSimpleName(),
+						"Processing"));
+			}
+
+			event.setEventExecutionStart();
+			List<Pair<String, String>> debugInfo = retryTemplate.execute(event);
+			event.setEventComplete();
+
+			if (debugEnabled) {
+				eventMetricsWriter.write(event.getExecutionTimeSummary());
+				Instant instant = Instant.now();
+				eventInfoWriter.write(String.format("%s,%s,%s,%s\n", instant,
+						event.getEventID(), event.getClass().getSimpleName(),
+						"Finished"));
+				nodeInfoWriter.write(debugInfo.stream()
+						.map(InfoLine -> String.format("%s,%s,%s,%s\n", instant,
+								event.getEventID(), InfoLine.getFirst(),
+								InfoLine.getSecond()))
+						.collect(Collectors.toList()));
 			}
 		}
 	}

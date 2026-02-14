@@ -8,16 +8,15 @@ import in.ac.iith.kgbuilder.database.repository.ForwardingDeviceRepository;
 
 public class CreateSwitchEvent extends Event {
 
-	public CreateSwitchEvent(Long datapathID) {
-		super(datapathID);
+	public CreateSwitchEvent(Long datapathID, ForwardingDeviceRepository deviceRepository) {
+		super(datapathID, deviceRepository);
 	}
 
 	@Override
-	public void run(ForwardingDeviceRepository switchRepository, boolean debugEnabled,
-			List<Pair<String, String>> debugInfo) {
-		if (switchRepository.existsById(datapathID)) {
-			return;
+	public List<Pair<String, String>> execute() {
+		if (!deviceRepository.existsById(datapathID)) {
+			deviceRepository.createSwitch(datapathID);
 		}
-		switchRepository.createSwitch(datapathID);
+		return List.of();
 	}
 }

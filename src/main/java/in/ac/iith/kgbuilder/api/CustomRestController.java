@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import in.ac.iith.kgbuilder.api.dto.link.HostDTO;
 import in.ac.iith.kgbuilder.api.dto.link.LinkDTO;
 import in.ac.iith.kgbuilder.api.dto.flowrule.FlowRuleDTO;
+import in.ac.iith.kgbuilder.database.repository.ForwardingDeviceRepository;
 import in.ac.iith.kgbuilder.updatehandler.EventExecutionHandler;
 import in.ac.iith.kgbuilder.updatehandler.EventScheduler;
 import in.ac.iith.kgbuilder.updatehandler.events.*;
@@ -34,6 +35,9 @@ public class CustomRestController {
 	private EventExecutionHandler eventExecutionHandler;
 
 	@Autowired
+	private ForwardingDeviceRepository deviceRepository;
+
+	@Autowired
 	@Qualifier("eventInfoFile")
 	private AsynchronousFileWriter eventInfoFile;
 
@@ -44,7 +48,7 @@ public class CustomRestController {
 
 	@PostMapping("/{datapathID}")
 	private ResponseEntity createSwitch(@PathVariable Long datapathID) {
-		Event event = new CreateSwitchEvent(datapathID);
+		Event event = new CreateSwitchEvent(datapathID, deviceRepository);
 		eventScheduler.createEventQueue(datapathID);
 		eventExecutionHandler.createNewThread();
 		return pushEventHelper(event);
@@ -52,7 +56,7 @@ public class CustomRestController {
 
 	@DeleteMapping("/{datapathID}")
 	private ResponseEntity deleteSwitch(@PathVariable Long datapathID) {
-		Event event = new DeleteSwitchEvent(datapathID);
+		Event event = new DeleteSwitchEvent(datapathID, deviceRepository);
 		return pushEventHelper(event);
 	}
 
@@ -61,7 +65,8 @@ public class CustomRestController {
 			@PathVariable Long datapathID,
 			@PathVariable Long tableID,
 			@RequestBody FlowRuleDTO flowRuleDTO) {
-		Event event = new CreateFlowRuleEvent(datapathID, tableID, flowRuleDTO.priority(), flowRuleDTO);
+		Event event = new CreateFlowRuleEvent(datapathID, tableID, flowRuleDTO.priority(), flowRuleDTO,
+				deviceRepository);
 		return pushEventHelper(event);
 	}
 
@@ -70,25 +75,26 @@ public class CustomRestController {
 			@PathVariable Long datapathID,
 			@PathVariable Long tableID,
 			@RequestBody FlowRuleDTO flowRuleDTO) {
-		Event event = new DeleteFlowRuleEvent(datapathID, tableID, flowRuleDTO.priority(), flowRuleDTO);
+		Event event = new DeleteFlowRuleEvent(datapathID, tableID, flowRuleDTO.priority(), flowRuleDTO,
+				deviceRepository);
 		return pushEventHelper(event);
 	}
 
 	@PostMapping("/links")
 	private ResponseEntity createLink(@RequestBody LinkDTO linkDTO) {
-		Event event = new CreateLinkEvent(linkDTO.src_port().datapathID(), linkDTO);
+		Event event = new CreateLinkEvent(linkDTO.src_port().datapathID(), linkDTO, deviceRepository);
 		return pushEventHelper(event);
 	}
 
 	@DeleteMapping("/links")
 	private ResponseEntity deleteLink(@RequestBody LinkDTO linkDTO) {
-		Event event = new DeleteLinkEvent(linkDTO.src_port().datapathID(), linkDTO);
+		Event event = new DeleteLinkEvent(linkDTO.src_port().datapathID(), linkDTO, deviceRepository);
 		return pushEventHelper(event);
 	}
 
 	@PostMapping("/hosts")
 	private ResponseEntity createHost(@RequestBody HostDTO hostDTO) {
-		Event event = new CreateHostEvent(hostDTO.port().datapathID(), hostDTO);
+		Event event = new CreateHostEvent(hostDTO.port().datapathID(), hostDTO, deviceRepository);
 		return pushEventHelper(event);
 	}
 

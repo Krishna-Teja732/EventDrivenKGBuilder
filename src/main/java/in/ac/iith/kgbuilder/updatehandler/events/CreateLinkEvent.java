@@ -13,17 +13,17 @@ public class CreateLinkEvent extends Event {
 
 	private LinkDTO linkDTO;
 
-	public CreateLinkEvent(Long datapathID, LinkDTO linkDTO) {
-		super(datapathID);
+	public CreateLinkEvent(Long datapathID, LinkDTO linkDTO, ForwardingDeviceRepository deviceRepository) {
+		super(datapathID, deviceRepository);
 		this.linkDTO = linkDTO;
 	}
 
 	@Override
-	public void run(ForwardingDeviceRepository switchRepository, boolean debugEnabled,
-			List<Pair<String, String>> debugInfo) {
+	public List<Pair<String, String>> execute() {
 		PortDTO src = linkDTO.src_port();
 		PortDTO dst = linkDTO.dst_port();
-		switchRepository.createLink(src.datapathID(), src.port_no(), dst.datapathID(), dst.port_no());
+		deviceRepository.createLink(src.datapathID(), src.port_no(), dst.datapathID(), dst.port_no());
+		return List.of();
 	}
 
 }
