@@ -8,30 +8,43 @@ from subprocess import Popen, run
 
 import send_requests
 
-EXPERIMENTS = ["ktree10ecmpv2", "ktree10ecmpv1", "ktree10ecmp", "ktree12ecmpv2", "ktree12ecmpv1", "ktree12ecmp"]
-EVENT_RATES = np.arange(100, 1100, 100) 
+EXPERIMENTS = [
+    "ktree10ecmpv2",
+    "ktree10ecmpv1",
+    "ktree10ecmp",
+    "ktree12ecmpv2",
+    "ktree12ecmpv1",
+    "ktree12ecmp",
+]
+EVENT_RATES = np.arange(300, 1100, 100)
 
 CUR_DIR = Path(os.path.realpath(__file__)).parent.absolute()
 DOCKER_DIR = CUR_DIR.parent.joinpath("docker", "docker-compose.yaml")
-KGBUILDER_PATH = CUR_DIR.parent.joinpath("build", "libs", "kgbuilder-0.0.1-SNAPSHOT.jar").absolute()
+KGBUILDER_PATH = CUR_DIR.parent.joinpath(
+    "build", "libs", "kgbuilder-0.0.1-SNAPSHOT.jar"
+).absolute()
 
 # Use static path to be safe
 # NEO4J_DATA_DIR = CUR_DIR.parent.joinpath("docker", "neo4j", "data")
-NEO4J_DATA_DIR = "/home/teja/Files/Packages/NetworkEngineeringProject/kgbuilder/docker/neo4j/data"
+NEO4J_DATA_DIR = (
+    "/home/teja/Files/Packages/NetworkEngineeringProject/kgbuilder/docker/neo4j/data"
+)
 
 print(f"Script Dir: {CUR_DIR}")
 print(f"Docker Dir: {DOCKER_DIR}")
 print(f"Neo4j data Dir: {NEO4J_DATA_DIR}")
 print(f"KGBuilder Dir: {KGBUILDER_PATH}")
 
+
 def wait(seconds: int):
     for count in range(1, seconds + 1):
-        print(f"\r Waiting: {count}/{seconds}", end='')
+        print(f"\r Waiting: {count}/{seconds}", end="")
         sleep(1)
     print()
 
-def do_exp(name, rate, count = 10):
-    for iteration in range(1, count+1):
+
+def do_exp(name, rate, count=10):
+    for iteration in range(1, count + 1):
         print(f"\n----------------Stopping Neo4j Container----------------\n")
         run(["docker", "compose", "-f", DOCKER_DIR, "kill"])
 
@@ -45,10 +58,24 @@ def do_exp(name, rate, count = 10):
         wait(20)
 
         print(f"\n----------------Starting KG Builder pid----------------\n")
-        kgbuilder_proc = psutil.Process(Popen(["chrt", "-f", "98", "java", "-Ddatabase.constraints.create=true" , "-jar", KGBUILDER_PATH]).pid)
+        kgbuilder_proc = psutil.Process(
+            Popen(
+                [
+                    "chrt",
+                    "-f",
+                    "98",
+                    "java",
+                    "-Ddatabase.constraints.create=true",
+                    "-jar",
+                    KGBUILDER_PATH,
+                ]
+            ).pid
+        )
         wait(20)
 
-        print(f"\n----------------Sending KG events {name}: Iteration {iteration}, rate: {rate} ----------------\n")
+        print(
+            f"\n----------------Sending KG events {name}: Iteration {iteration}/{count}, rate: {rate} ----------------\n"
+        )
         send_requests.main(name, rate, True)
 
         print(f"\n----------------Waiting for KG Builder to complete----------------\n")
@@ -58,12 +85,11 @@ def do_exp(name, rate, count = 10):
             print(f"\rWaiting: {idle_count}/{30}", end="")
             if kgbuilder_proc.cpu_percent() <= 1:
                 idle_count += 1
-            else: 
+            else:
                 idle_count = 0
 
         print("\n\n----------------Stopping KG Builder----------------\n")
         kgbuilder_proc.send_signal(signal.SIGINT)
-
 
     wait(10)
     for file in ["event_metrics", "node_info", "event_info"]:
