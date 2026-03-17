@@ -35,33 +35,46 @@ public class EventExecutionHandler {
 
 	private final List<EventExecutionThread> threadGroup = new ArrayList<>();
 
-	private final RetryTemplate retryTemplate = new RetryTemplate(
-			RetryPolicy.builder()
-					.predicate((exception) -> exception.getCause() instanceof TransientException)
-					.maxRetries(5)
-					.delay(Duration.ofMillis(200))
-					.jitter(Duration.ofMillis(10))
-					.multiplier(2)
-					.maxDelay(Duration.ofSeconds(2))
-					.build());
+	private final RetryTemplate retryTemplate;
 
-	@Value("${event.debug:false}")
-	private boolean debugEnabled;
+	private final boolean debugEnabled;
 
-	@Autowired
-	private EventScheduler eventScheduler;
+	private final EventScheduler eventScheduler;
 
-	@Autowired
-	@Qualifier("eventMetricsFile")
-	private AsynchronousFileWriter eventMetricsWriter;
+	private final AsynchronousFileWriter eventMetricsWriter;
 
-	@Autowired
-	@Qualifier("eventInfoFile")
-	private AsynchronousFileWriter eventInfoWriter;
+	private final AsynchronousFileWriter eventInfoWriter;
 
-	@Autowired
-	@Qualifier("nodeInfoFile")
-	private AsynchronousFileWriter nodeInfoWriter;
+	private final AsynchronousFileWriter nodeInfoWriter;
+
+	public EventExecutionHandler(
+			@Value("${event.debug:false}") boolean debugEnabled,
+			@Autowired EventScheduler eventScheduler,
+			@Autowired @Qualifier("eventMetricsFile") AsynchronousFileWriter eventMetricsWriter,
+			@Autowired @Qualifier("eventInfoFile") AsynchronousFileWriter eventInfoWriter,
+			@Autowired @Qualifier("nodeInfoFile") AsynchronousFileWriter nodeInfoWriter,
+			@Value("${event.retry.maxtries}") int maxtries,
+			@Value("${event.retry.delay}") int delay,
+			@Value("${event.retry.jitter}") int jitter,
+			@Value("${event.retry.multiplier}") int multiplier,
+			@Value("${event.retry.maxdelay}") int maxdelay) {
+		this.debugEnabled = debugEnabled;
+		this.eventScheduler = eventScheduler;
+		this.eventMetricsWriter = eventMetricsWriter;
+		this.eventInfoWriter = eventInfoWriter;
+		this.nodeInfoWriter = nodeInfoWriter;
+
+		this.retryTemplate = new RetryTemplate(
+				RetryPolicy.builder()
+						.predicate((exception) -> exception
+								.getCause() instanceof TransientException)
+						.maxRetries(maxtries)
+						.delay(Duration.ofMillis(delay))
+						.jitter(Duration.ofMillis(jitter))
+						.multiplier(multiplier)
+						.maxDelay(Duration.ofMillis(maxdelay))
+						.build());
+	}
 
 	public void createNewThread() {
 		EventExecutionThread thread = new EventExecutionThread(

@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 sns.set_theme(rc={"figure.figsize": (35, 7)})
 sns.set(font_scale=2)
 
+
 def convert_ns_to_ms(data: pd.DataFrame):
     columns = {
         "QueuingDelay(ns)": "QueuingDelay(ms)",
@@ -300,11 +301,7 @@ def plot_cdf(
             ],
         )
     else:
-        data = np.hstack(
-            (
-                np.reshape(quantity1, (-1, 1)),
-            )
-        )
+        data = np.hstack((np.reshape(quantity1, (-1, 1)),))
         data = pd.DataFrame(
             data,
             columns=[
@@ -319,7 +316,9 @@ def plot_cdf(
     plot.set_xlabel(f"{metric_to_compare}")
     plot.set_ylabel("CDF")
     if prefix2 is not None:
-        plot.get_figure().savefig(f"./plots/cdf_{metric_to_compare}_{prefix1}_vs_{prefix2}.png")
+        plot.get_figure().savefig(
+            f"./plots/cdf_{metric_to_compare}_{prefix1}_vs_{prefix2}.png"
+        )
     else:
         plot.get_figure().savefig(f"./plots/{prefix1}_cdf_{metric_to_compare}.png")
     plt.clf()
@@ -340,19 +339,25 @@ if __name__ == "__main__":
     args = parser.parse_args()
     prefix1 = args.exp_name
     prefix2 = None
-    all_metrics_exp2 = None 
+    all_metrics_exp2 = None
     metrics_dir = args.metrics_dir
     if args.compare is not None:
         prefix2 = args.compare
 
     event_metrics = pd.read_csv(
-        f"./{metrics_dir}/event_metrics_{prefix1}.csv", na_filter=True, parse_dates=["TimeStamp"]
+        f"./{metrics_dir}/event_metrics_{prefix1}.csv",
+        na_filter=True,
+        parse_dates=["TimeStamp"],
     )
     event_rates = pd.read_csv(
-        f"./{metrics_dir}/event_info_{prefix1}.csv", na_filter=True, parse_dates=["TimeStamp"]
+        f"./{metrics_dir}/event_info_{prefix1}.csv",
+        na_filter=True,
+        parse_dates=["TimeStamp"],
     )
     node_info = pd.read_csv(
-        f"./{metrics_dir}/node_info_{prefix1}.csv", na_filter=True, parse_dates=["TimeStamp"]
+        f"./{metrics_dir}/node_info_{prefix1}.csv",
+        na_filter=True,
+        parse_dates=["TimeStamp"],
     )
 
     event_metrics = convert_ns_to_ms(event_metrics)
@@ -386,13 +391,9 @@ if __name__ == "__main__":
         event_metrics = convert_ns_to_ms(event_metrics)
         all_metrics_exp2 = compute_stats(event_rates, node_info, event_metrics, prefix2)
 
-    plot_cdf(
-        "ExecutionTime(ms)", all_metrics_exp1, all_metrics_exp2, prefix1, prefix2
-    )
+    plot_cdf("ExecutionTime(ms)", all_metrics_exp1, all_metrics_exp2, prefix1, prefix2)
 
-    plot_cdf(
-        "TotalDelay(ms)", all_metrics_exp1, all_metrics_exp2, prefix1, prefix2
-    )
+    plot_cdf("TotalDelay(ms)", all_metrics_exp1, all_metrics_exp2, prefix1, prefix2)
 
     plot_cdf(
         "QueuedEvents",
