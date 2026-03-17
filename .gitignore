@@ -2,6 +2,7 @@
 build/
 debug/
 /scripts/plots/*.png
+/scripts/metrics/*.csv
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/
 !**/src/test/**/build/
