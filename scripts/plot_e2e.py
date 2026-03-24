@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 sns.set_theme(rc={"figure.figsize": (35, 7)})
 sns.set(font_scale=2)
 
+
 def convert_ns_to_ms(data: pd.DataFrame):
     columns = {
         "QueuingDelay(ns)": "QueuingDelay(ms)",
@@ -138,18 +139,6 @@ def print_event_delay_stats(event_metrics: pd.DataFrame):
     print(event_metrics.groupby("EventType").mean())
     print("\n----------STD----------")
     print(event_metrics.groupby("EventType").std())
-    print("\n----------Quant----------")
-    print("P99 Total delay(ms): ", event_metrics["TotalTime(ms)"].quantile(0.99))
-    print("P95 Total delay(ms): ", event_metrics["TotalTime(ms)"].quantile(0.95))
-    print("P90 Total delay(ms): ", event_metrics["TotalTime(ms)"].quantile(0.90))
-    print("P50 Total delay(ms): ", event_metrics["TotalTime(ms)"].quantile(0.50))
-
-    event_rate = 200
-    print(f"{event_rate},{event_metrics["TotalTime(ms)"].quantile(0.99)},p99")
-    print(f"{event_rate},{event_metrics["TotalTime(ms)"].quantile(0.95)},p95")
-    print(f"{event_rate},{event_metrics["TotalTime(ms)"].quantile(0.90)},p90")
-    print(f"{event_rate},{event_metrics["TotalTime(ms)"].quantile(0.50)},p50")
-    print("\n\n")
 
 
 def plot_event_delay_stats(
@@ -300,11 +289,7 @@ def plot_cdf(
             ],
         )
     else:
-        data = np.hstack(
-            (
-                np.reshape(quantity1, (-1, 1)),
-            )
-        )
+        data = np.hstack((np.reshape(quantity1, (-1, 1)),))
         data = pd.DataFrame(
             data,
             columns=[
@@ -319,7 +304,9 @@ def plot_cdf(
     plot.set_xlabel(f"{metric_to_compare}")
     plot.set_ylabel("CDF")
     if prefix2 is not None:
-        plot.get_figure().savefig(f"./plots/cdf_{metric_to_compare}_{prefix1}_vs_{prefix2}.png")
+        plot.get_figure().savefig(
+            f"./plots/cdf_{metric_to_compare}_{prefix1}_vs_{prefix2}.png"
+        )
     else:
         plot.get_figure().savefig(f"./plots/{prefix1}_cdf_{metric_to_compare}.png")
     plt.clf()
@@ -337,26 +324,37 @@ if __name__ == "__main__":
     parser.add_argument("exp_name")
     parser.add_argument("-compare")
     parser.add_argument("-metrics_dir", default="metrics")
+    parser.add_argument("-plot_stats", default=True)
     args = parser.parse_args()
     prefix1 = args.exp_name
     prefix2 = None
-    all_metrics_exp2 = None 
+    all_metrics_exp2 = None
     metrics_dir = args.metrics_dir
+    plot_stats = bool(int(args.plot_stats))
     if args.compare is not None:
         prefix2 = args.compare
 
     event_metrics = pd.read_csv(
-        f"./{metrics_dir}/event_metrics_{prefix1}.csv", na_filter=True, parse_dates=["TimeStamp"]
+        f"./{metrics_dir}/event_metrics_{prefix1}.csv",
+        na_filter=True,
+        parse_dates=["TimeStamp"],
     )
     event_rates = pd.read_csv(
-        f"./{metrics_dir}/event_info_{prefix1}.csv", na_filter=True, parse_dates=["TimeStamp"]
+        f"./{metrics_dir}/event_info_{prefix1}.csv",
+        na_filter=True,
+        parse_dates=["TimeStamp"],
     )
     node_info = pd.read_csv(
-        f"./{metrics_dir}/node_info_{prefix1}.csv", na_filter=True, parse_dates=["TimeStamp"]
+        f"./{metrics_dir}/node_info_{prefix1}.csv",
+        na_filter=True,
+        parse_dates=["TimeStamp"],
     )
 
     event_metrics = convert_ns_to_ms(event_metrics)
     print_event_delay_stats(event_metrics)
+
+    if not plot_stats:
+        exit(0)
     plot_event_delay_stats(event_metrics, prefix1, trim_percent=0)
     plot_reqest_per_second_stats(event_rates, prefix1)
 
@@ -387,11 +385,19 @@ if __name__ == "__main__":
         all_metrics_exp2 = compute_stats(event_rates, node_info, event_metrics, prefix2)
 
     plot_cdf(
-        "ExecutionTime(ms)", all_metrics_exp1, all_metrics_exp2, prefix1, prefix2
+        "ExecutionTime(ms)",
+        all_metrics_exp1,
+        all_metrics_exp2,
+        prefix1,
+        prefix2,
     )
 
     plot_cdf(
-        "TotalDelay(ms)", all_metrics_exp1, all_metrics_exp2, prefix1, prefix2
+        "TotalDelay(ms)",
+        all_metrics_exp1,
+        all_metrics_exp2,
+        prefix1,
+        prefix2,
     )
 
     plot_cdf(

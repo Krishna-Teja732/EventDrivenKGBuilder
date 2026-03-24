@@ -1,8 +1,8 @@
 .gradle
 build/
 debug/
-/scripts/plots/*.png
-/scripts/metrics/*.csv
+/scripts/plots/*
+/scripts/metrics/*
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/
 !**/src/test/**/build/
