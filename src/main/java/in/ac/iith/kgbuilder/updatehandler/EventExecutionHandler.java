@@ -56,7 +56,7 @@ public class EventExecutionHandler {
 			@Value("${event.retry.maxtries}") int maxtries,
 			@Value("${event.retry.delay}") int delay,
 			@Value("${event.retry.jitter}") int jitter,
-			@Value("${event.retry.multiplier}") int multiplier,
+			@Value("${event.retry.multiplier}") float multiplier,
 			@Value("${event.retry.maxdelay}") int maxdelay) {
 		this.debugEnabled = debugEnabled;
 		this.eventScheduler = eventScheduler;
