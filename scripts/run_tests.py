@@ -63,7 +63,7 @@ def do_exp(name, rate, count=10):
                 [
                     "chrt",
                     "-f",
-                    "98",
+                    "97",
                     "java",
                     "-Ddatabase.constraints.create=true",
                     "-jar",
@@ -90,8 +90,8 @@ def do_exp(name, rate, count=10):
 
         print("\n\n----------------Stopping KG Builder----------------\n")
         kgbuilder_proc.send_signal(signal.SIGINT)
+        wait(10)
 
-    wait(10)
     for file in ["event_metrics", "node_info", "event_info"]:
         file_path = CUR_DIR.joinpath("debug", f"{file}.csv")
         new_location = CUR_DIR.joinpath("metrics", f"{file}_{name}_{rate}_id.csv")

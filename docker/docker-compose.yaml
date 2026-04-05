@@ -13,7 +13,7 @@ services:
       rtprio:
         hard: 98
         soft: 98
-    entrypoint: "chrt -r 98 tini -g -- /startup/docker-entrypoint.sh"
+    entrypoint: "chrt -f 97 tini -g -- /startup/docker-entrypoint.sh"
     command: "neo4j"
     environment:
       - NEO4J_AUTH=neo4j/defaultGraphDB
