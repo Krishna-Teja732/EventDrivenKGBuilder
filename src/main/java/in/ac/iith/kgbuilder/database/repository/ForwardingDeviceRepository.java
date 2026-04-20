@@ -39,10 +39,23 @@ public interface ForwardingDeviceRepository extends Neo4jRepository<ForwardingDe
 	@Query("MATCH (s:ForwardingDevice {nodeID: $nodeID})\n"
 			+ "MATCH (s)-[r:HasFlowRule {priority: $priority}]->()-[:HasMatch]->(:FlowMatch {nodeID: $matchNodeID})\n"
 			+ "DELETE r")
-	public void deleteFlowRuleFromSwitch(Long nodeID,
+	public void deleteFlowRuleFromSwitchWithMatchID(Long nodeID,
 			int priority,
 			Long tableID,
 			String matchNodeID);
+
+	/**
+	 * Deletes the flowrule from the the given switch. This function
+	 * does not delete the FlowRule Node instead deletes the HasFlowRule relation
+	 * from the ForwardingDevice to the FlowRule
+	 **/
+	@Query("MATCH (s:ForwardingDevice {nodeID: $nodeID})\n"
+			+ "MATCH (s)-[r:HasFlowRule {priority: $priority}]->(:FlowRule {nodeID: $flowRuleNodeID})\n"
+			+ "DELETE r")
+	public void deleteFlowRuleFromSwitchWithFlowID(Long nodeID,
+			int priority,
+			Long tableID,
+			String flowRuleNodeID);
 
 	/**
 	 * Checks if a FlowRule node with given ID exists

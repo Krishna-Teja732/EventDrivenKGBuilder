@@ -23,11 +23,10 @@ public class DeleteFlowRuleEvent extends FlowRuleEvent {
 	@Override
 	public List<Pair<String, String>> execute() {
 		FlowRule flowRule = this.mapToFlowRule(new ArrayList<>());
-		FlowMatch flowMatch = flowRule.getFlowMatch();
-		deviceRepository.deleteFlowRuleFromSwitch(datapathID,
+		deviceRepository.deleteFlowRuleFromSwitchWithFlowID(datapathID,
 				priority,
 				tableID,
-				flowMatch.getNodeID());
+				flowRule.getNodeID());
 		return List.of();
 	}
 
