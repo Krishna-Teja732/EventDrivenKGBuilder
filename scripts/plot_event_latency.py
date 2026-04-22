@@ -56,6 +56,7 @@ if __name__ == "__main__":
                         ncol=2,
                         bbox_to_anchor=(0.5, 0.05),
                     )
+                    g.set(ylim=(1e-5, 1e3))
                     g.fig.suptitle(f"{topo} using flow tuple {flow}", y=0.05, size=16)
                     g.figure.savefig(f"{output_dir}/{topo}{flow}.png")
             else:
@@ -78,5 +79,6 @@ if __name__ == "__main__":
                         ncol=7,
                         bbox_to_anchor=(0.45, 0.1),
                     )
+                    g.set(ylim=(1e-5, 1e3))
                     g.fig.suptitle(f"{topo} using flow tuple {flow}", y=0.09, size=16)
                     g.figure.savefig(f"{output_dir}/{topo}{flow}.png")

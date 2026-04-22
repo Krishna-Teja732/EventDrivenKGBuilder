@@ -4,7 +4,7 @@ import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
 
-sns.set_theme(rc={"figure.figsize": (35, 7)})
+sns.set_theme()
 sns.set(font_scale=2)
 
 
@@ -32,7 +32,7 @@ def convert_ns_to_s(data: pd.DataFrame):
     return data
 
 
-def compute_stats(
+def compute_stats_per_second(
     event_info: pd.DataFrame,
     node_info: pd.DataFrame,
     event_metrics: pd.DataFrame,
@@ -53,7 +53,7 @@ def compute_stats(
     start = time_stamps[0]
     end = time_stamps[0] + pd.to_timedelta(1, unit="s")
     while start <= last_record:
-        input_event = queued_events[
+        input_event = queued_events.loc[
             (queued_events["TimeStamp"] >= start) & (queued_events["TimeStamp"] < end)
         ]
         input_rate = input_event.shape[0]
@@ -62,7 +62,7 @@ def compute_stats(
             & (finished_events["TimeStamp"] < end)
         ]
         output_event_rate = output_event.shape[0]
-        node_ids = node_info[
+        node_ids = node_info.loc[
             (node_info["TimeStamp"] >= start) & (node_info["TimeStamp"] < end)
         ]["NodeID"].to_numpy()
         node_ids = set(np.unique(node_ids))
@@ -72,13 +72,13 @@ def compute_stats(
             queue_size_history.append(
                 queue_size_history[-1] + input_rate - output_event_rate
             )
-        metrics_per_second = event_metrics[
+        metrics_per_second = event_metrics.loc[
             event_metrics["EventID"].isin(input_event["EventID"])
         ]
         t_delay, q_delay, process_delay = (
-            metrics_per_second["TotalTime(ms)"],
-            metrics_per_second["QueuingDelay(ms)"],
-            metrics_per_second["ExecutionTime(ms)"],
+            metrics_per_second["TotalTime(s)"],
+            metrics_per_second["QueuingDelay(s)"],
+            metrics_per_second["ExecutionTime(s)"],
         )
         event_total_delay_per_sec.append(t_delay.mean())
         event_q_delay_per_sec.append(q_delay.mean())
@@ -92,6 +92,7 @@ def compute_stats(
 
     all_metrics = np.hstack(
         (
+            np.reshape(np.arange(0, len(queue_size_history)), (-1, 1)),
             np.reshape(input_rate_per_second, (-1, 1)),
             np.reshape(output_rate_per_second, (-1, 1)),
             np.reshape(queue_size_history, (-1, 1)),
@@ -104,28 +105,17 @@ def compute_stats(
     all_metrics = pd.DataFrame(
         all_metrics,
         columns=[
+            "Time(s)",
             "EventInputRate",
             "EventOutputRate",
             "QueuedEvents",
             "NewNodeRate",
-            "TotalDelay(ms)",
-            "ExecutionTime(ms)",
-            "QueueingDelay(ms)",
+            "TotalDelay(s)",
+            "ExecutionTime(s)",
+            "QueueingDelay(s)",
         ],
     )
     return all_metrics
-
-
-def trim_inital_x_seconds(df: pd.DataFrame, x: int, time_frame: int):
-    start = df["TimeStamp"][0]
-    end = start + pd.to_timedelta(x, unit="s")
-    df = df[df["TimeStamp"] > end].reset_index(drop=True)
-    if time_frame != -1:
-        start = end
-        end = start + pd.to_timedelta(time_frame, unit="s")
-        df = df[df["TimeStamp"] <= end].reset_index(drop=True)
-
-    return df
 
 
 def print_event_delay_stats(event_metrics: pd.DataFrame):
@@ -142,75 +132,64 @@ def print_event_delay_stats(event_metrics: pd.DataFrame):
 
 
 def plot_event_delay_stats(
-    data: pd.DataFrame,
+    event_metrics: pd.DataFrame,
     prefix,
-    trim_percent=0.5,
 ):
-    # data = data[data["EventType"] == "CreateFlowRuleEvent"]
-    trim_size = int(np.floor(data.shape[0] * (trim_percent / 100)))
     print("-------Plotting event processing delay statistics--------")
-    print(f"Data shape before removing outliers: {data.shape}")
-    if trim_size != 0:
-        data = pd.DataFrame(data.sort_values("TotalTime(ms)")[trim_size:-trim_size])
-    print(f"Removing {trim_percent}% outliers")
-    print(f"Removing top {trim_size} and bottom {trim_size} outliers")
-    print(f"Data shape after removing outliers: {data.shape}")
+    ev_types = {
+        "CreateFlowRuleEvent": "AddFlow",
+        "CreateHostEvent": "DelHost",
+        "CreateLinkEvent": "AddLink",
+        "CreateSwitchEvent": "AddDevice",
+        "DeleteFlowRuleEvent": "DelFlow",
+    }
+    event_metrics = event_metrics.replace({"EventType": ev_types})
 
     fig, ax = plt.subplots()
-    ax.set_xscale("log")
-    plot = sns.boxenplot(data=data, y="EventType", x="TotalTime(ms)", showfliers=False)
+    ax.set_yscale("log")
+    plot = sns.boxplot(
+        data=event_metrics,
+        x="EventType",
+        y="TotalTime(s)",
+        showfliers=False,
+        hue="Approach",
+    )
     plot.get_figure().savefig(f"./plots/{prefix}_event_total_delay.png")
     plt.clf()
 
     fig, ax = plt.subplots()
-    ax.set_xscale("log")
-    plot = sns.boxenplot(
-        data=data, y="EventType", x="QueuingDelay(ms)", showfliers=False
+    ax.set_yscale("log")
+    plot = sns.boxplot(
+        data=event_metrics,
+        x="EventType",
+        y="QueuingDelay(s)",
+        showfliers=False,
+        hue="Approach",
     )
     plot.get_figure().savefig(f"./plots/{prefix}_event_queuing_delay.png")
     plt.clf()
 
     fig, ax = plt.subplots()
-    ax.set_xscale("log")
-    plot = sns.boxenplot(
-        data=data, y="EventType", x="ExecutionTime(ms)", showfliers=False
+    ax.set_yscale("log")
+    plot = sns.boxplot(
+        data=event_metrics,
+        x="EventType",
+        y="ExecutionTime(s)",
+        showfliers=False,
+        hue="Approach",
     )
     plot.get_figure().savefig(f"./plots/{prefix}_event_execution_time.png")
     plt.clf()
 
 
-def plot_reqest_per_second_stats(data: pd.DataFrame, prefix):
-    sns.set_theme(rc={"figure.figsize": (7, 7)})
-    sns.set(font_scale=2)
-
-    request_per_second = list()
-    time_stamps = data[data["EventPhase"] == "Queued"]["TimeStamp"].reset_index(
-        drop=True
-    )
-    last_record = time_stamps[time_stamps.size - 1]
-    start = time_stamps[0]
-    end = time_stamps[1] + pd.to_timedelta(1, unit="s")
-    while start <= last_record:
-        result = time_stamps[(time_stamps >= start) & (time_stamps < end)].size
-        request_per_second.append(result)
-        start = end
-        end = start + pd.to_timedelta(1, unit="s")
-
-    request_per_second = np.array(request_per_second)
-    request_per_second = request_per_second[request_per_second != 0]
-    request_per_second = pd.DataFrame(request_per_second, columns=["Events Per Second"])
-    plot = sns.histplot(data=request_per_second, x="Events Per Second")
+def plot_reqest_per_second_stats(all_evmet: pd.DataFrame, prefix):
+    rates = all_evmet.loc[all_evmet["EventInputRate"] != 0]
+    plot = sns.histplot(data=rates, x="EventInputRate", hue="Approach")
     plot.get_figure().savefig(f"./plots/{prefix}_request_per_second.png")
     plt.clf()
 
-    sns.set_theme(rc={"figure.figsize": (35, 7)})
-    sns.set(font_scale=2)
-
 
 def plot_event_rate_per_second_stats(all_metrics: pd.DataFrame, prefix):
-    # print("\n\n-------Correlation matrix-------")
-    # print(all_metrics.corr())
-
     event_rates = all_metrics[["EventInputRate", "EventOutputRate"]]
     queue_size_history = all_metrics[["QueuedEvents"]]
     event_tdelay_per_second = all_metrics[["TotalDelay(ms)"]]
@@ -259,43 +238,34 @@ def plot_event_rate_per_second_stats(all_metrics: pd.DataFrame, prefix):
 def plot_cdf(
     metric_to_compare: str,
     all_metrics_exp1: pd.DataFrame,
-    all_metrics_exp2: pd.DataFrame | None,
+    all_metrics_exp2: pd.DataFrame,
     prefix1: str,
-    prefix2: str | None,
+    prefix2: str,
     log_scale: bool = False,
 ):
     sns.set_theme(rc={"figure.figsize": (16, 9)})
     sns.set(font_scale=2)
 
     quantity1 = all_metrics_exp1[metric_to_compare].to_numpy()
-    if all_metrics_exp2 is not None:
-        quantity2 = all_metrics_exp2[metric_to_compare].to_numpy()
+    quantity2 = all_metrics_exp2[metric_to_compare].to_numpy()
 
-        max_len = max(len(quantity1), len(quantity2))
-        quantity1 = np.append(quantity1, [np.nan] * (max_len - len(quantity1)))
-        quantity2 = np.append(quantity2, [np.nan] * (max_len - len(quantity2)))
+    max_len = max(len(quantity1), len(quantity2))
+    quantity1 = np.append(quantity1, [np.nan] * (max_len - len(quantity1)))
+    quantity2 = np.append(quantity2, [np.nan] * (max_len - len(quantity2)))
 
-        data = np.hstack(
-            (
-                np.reshape(quantity1, (-1, 1)),
-                np.reshape(quantity2, (-1, 1)),
-            )
+    data = np.hstack(
+        (
+            np.reshape(quantity1, (-1, 1)),
+            np.reshape(quantity2, (-1, 1)),
         )
-        data = pd.DataFrame(
-            data,
-            columns=[
-                f"{metric_to_compare}_{prefix1}",
-                f"{metric_to_compare}_{prefix2}",
-            ],
-        )
-    else:
-        data = np.hstack((np.reshape(quantity1, (-1, 1)),))
-        data = pd.DataFrame(
-            data,
-            columns=[
-                f"{metric_to_compare}_{prefix1}",
-            ],
-        )
+    )
+    data = pd.DataFrame(
+        data,
+        columns=[
+            f"{metric_to_compare}_{prefix1}",
+            f"{metric_to_compare}_{prefix2}",
+        ],
+    )
 
     fig, ax = plt.subplots()
     if log_scale:
@@ -303,108 +273,93 @@ def plot_cdf(
     plot = sns.ecdfplot(data)
     plot.set_xlabel(f"{metric_to_compare}")
     plot.set_ylabel("CDF")
-    if prefix2 is not None:
-        plot.get_figure().savefig(
-            f"./plots/cdf_{metric_to_compare}_{prefix1}_vs_{prefix2}.png"
-        )
-    else:
-        plot.get_figure().savefig(f"./plots/{prefix1}_cdf_{metric_to_compare}.png")
+    plot.get_figure().savefig(
+        f"./plots/cdf_{metric_to_compare}_{prefix1}_vs_{prefix2}.png"
+    )
     plt.clf()
 
     sns.set_theme(rc={"figure.figsize": (35, 7)})
     sns.set(font_scale=2)
 
 
-if __name__ == "__main__":
+def init():
+    parser = argparse.ArgumentParser(
+        prog="Plot statistics",
+        description="Plot stats for given experiment",
+    )
+    parser.add_argument("exp1")
+    parser.add_argument("exp2")
+    parser.add_argument("approach1")
+    parser.add_argument("approach2")
+    parser.add_argument("-metrics_dir", default="metrics")
+    parser.add_argument("-plot_stats", default=True)
+    args = parser.parse_args()
+    prefix1 = args.exp1
+    prefix2 = args.exp2
+    app1 = args.approach1
+    app2 = args.approach2
+    metrics_dir = args.metrics_dir
+    plot_stats = bool(int(args.plot_stats))
     parser = argparse.ArgumentParser(
         prog="Plot statistics",
         description="Plot stats for given experiment",
     )
 
-    parser.add_argument("exp_name")
-    parser.add_argument("-compare")
-    parser.add_argument("-metrics_dir", default="metrics")
-    parser.add_argument("-plot_stats", default=True)
-    args = parser.parse_args()
-    prefix1 = args.exp_name
-    prefix2 = None
-    all_metrics_exp2 = None
-    metrics_dir = args.metrics_dir
-    plot_stats = bool(int(args.plot_stats))
-    if args.compare is not None:
-        prefix2 = args.compare
+    return prefix1, prefix2, app1, app2, metrics_dir, plot_stats
 
+
+def compute_metrics_helper(prefix, metrics_dir):
     event_metrics = pd.read_csv(
-        f"./{metrics_dir}/event_metrics_{prefix1}.csv",
+        f"./{metrics_dir}/event_metrics_{prefix}.csv",
         na_filter=True,
         parse_dates=["TimeStamp"],
     )
-    event_rates = pd.read_csv(
-        f"./{metrics_dir}/event_info_{prefix1}.csv",
+    event_logs = pd.read_csv(
+        f"./{metrics_dir}/event_info_{prefix}.csv",
         na_filter=True,
         parse_dates=["TimeStamp"],
     )
     node_info = pd.read_csv(
-        f"./{metrics_dir}/node_info_{prefix1}.csv",
+        f"./{metrics_dir}/node_info_{prefix}.csv",
         na_filter=True,
         parse_dates=["TimeStamp"],
     )
 
-    event_metrics = convert_ns_to_ms(event_metrics)
+    event_metrics = convert_ns_to_s(event_metrics)
     print_event_delay_stats(event_metrics)
 
-    if not plot_stats:
-        exit(0)
-    plot_event_delay_stats(event_metrics, prefix1, trim_percent=0)
-    plot_reqest_per_second_stats(event_rates, prefix1)
-
-    # skip_time = 0
-    # time_frame = -1
-    # event_rates = trim_inital_x_seconds(event_rates, skip_time, time_frame)
-    # event_metrics = trim_inital_x_seconds(event_metrics, skip_time, time_frame)
-    all_metrics_exp1 = compute_stats(event_rates, node_info, event_metrics, prefix1)
-    all_metrics_exp1 = plot_event_rate_per_second_stats(all_metrics_exp1, prefix1)
-
-    if prefix2 is not None:
-        event_metrics = pd.read_csv(
-            f"./{metrics_dir}/event_metrics_{prefix2}.csv",
-            na_filter=True,
-            parse_dates=["TimeStamp"],
-        )
-        event_rates = pd.read_csv(
-            f"./{metrics_dir}/event_info_{prefix2}.csv",
-            na_filter=True,
-            parse_dates=["TimeStamp"],
-        )
-        node_info = pd.read_csv(
-            f"./{metrics_dir}/node_info_{prefix2}.csv",
-            na_filter=True,
-            parse_dates=["TimeStamp"],
-        )
-        event_metrics = convert_ns_to_ms(event_metrics)
-        all_metrics_exp2 = compute_stats(event_rates, node_info, event_metrics, prefix2)
-
-    plot_cdf(
-        "ExecutionTime(ms)",
-        all_metrics_exp1,
-        all_metrics_exp2,
-        prefix1,
-        prefix2,
+    return (
+        event_metrics,
+        event_logs,
+        node_info,
+        compute_stats_per_second(event_logs, node_info, event_metrics, prefix),
     )
 
-    plot_cdf(
-        "TotalDelay(ms)",
-        all_metrics_exp1,
-        all_metrics_exp2,
-        prefix1,
-        prefix2,
-    )
 
-    plot_cdf(
-        "QueuedEvents",
-        all_metrics_exp1,
-        all_metrics_exp2,
-        prefix1,
-        prefix2,
-        log_scale=True,
-    )
+def combine_df(df1, df2, df1_mod, df2_mod):
+    df1["Approach"] = len(df1) * [df1_mod]
+    df2["Approach"] = len(df2) * [df2_mod]
+    return pd.concat([df1, df2], axis=0)
+
+
+if __name__ == "__main__":
+    pre1, pre2, app1, app2, metrics_dir, plot_stats = init()
+
+    evmet1, _, _, all_evmet1 = compute_metrics_helper(pre1, metrics_dir)
+    evmet2, _, _, all_evmet2 = compute_metrics_helper(pre2, metrics_dir)
+
+    evmet = combine_df(evmet1, evmet2, app1, app2)
+    all_evmet = combine_df(all_evmet1, all_evmet2, app1, app2)
+
+    if plot_stats:
+        plot_event_delay_stats(evmet, f"{pre1}_{pre2}")
+        plot_reqest_per_second_stats(all_evmet, f"{pre1}_{pre2}")
+
+        for metric in ["ExecutionTime(s)", "TotalDelay(s)", "QueueingDelay(s)"]:
+            plot_cdf(
+                metric,
+                all_evmet,
+                all_evmet2,
+                app1,
+                app2,
+            )

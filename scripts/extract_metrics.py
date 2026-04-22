@@ -10,14 +10,14 @@ TOPOLOGY = [
 ]
 
 FLOW_TUPLE = {
-    "ecmpv2": "(eth_dst)",
-    "ecmpv1": "(in_port eth_dst)",
-    "ecmp": "(eth_src eth_dst)",
+    "ecmpv2_ext": "(eth_dst)",
+    "ecmpv1_ext": "(in_port eth_dst)",
+    "ecmp_ext": "(eth_src eth_dst)",
 }
 
 METRICS = [
     "QueuingDelay(s)",
-    "ExecutionTime(ms)",
+    "ExecutionTime(s)",
     "TotalTime(s)",
 ]
 
@@ -53,6 +53,7 @@ def convert_ns_to_s(data: pd.DataFrame) -> pd.DataFrame:
     columns = {
         "QueuingDelay(ns)": "QueuingDelay(s)",
         "TotalTime(ns)": "TotalTime(s)",
+        "ExecutionTime(ns)": "ExecutionTime(s)",
     }
     for column in columns.keys():
         data[column] = data[column].multiply(pow(10, -9))
@@ -118,7 +119,7 @@ if __name__ == "__main__":
                     na_filter=True,
                     parse_dates=["TimeStamp"],
                 )
-                event_metrics = convert_ns_to_s(convert_ns_to_ms(event_metrics))
+                event_metrics = convert_ns_to_s(event_metrics)
                 write_event_delay_stats(
                     event_metrics, topo, flow, rate, approach, output_file
                 )
