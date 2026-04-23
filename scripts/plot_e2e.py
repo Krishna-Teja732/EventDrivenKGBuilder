@@ -183,7 +183,9 @@ def plot_event_delay_stats(event_metrics: pd.DataFrame, topo, flow):
             bbox_to_anchor=(0.45, 0.1),
         )
 
-        g.fig.suptitle(f"{topo} using flow tuple {flow} at 1000 ev/s", y=0.09, size=22)
+        g.fig.suptitle(
+            f"{topo} using flow tuple {FLOW_TUPLE[flow]} at 1000 ev/s", y=0.09, size=22
+        )
         g.figure.savefig(f"./plots/evtype_{topo}{FLOW_TUPLE[flow]}.png")
 
 
@@ -213,7 +215,9 @@ def plot_cdf(evmet: pd.DataFrame, topo, flow):
             bbox_to_anchor=(0.45, 0.1),
         )
 
-        g.fig.suptitle(f"{topo} using flow tuple {flow} at 1000 ev/s", y=0.09, size=22)
+        g.fig.suptitle(
+            f"{topo} using flow tuple {FLOW_TUPLE[flow]} at 1000 ev/s", y=0.09, size=22
+        )
         g.figure.savefig(f"./plots/cdf_{topo}{FLOW_TUPLE[flow]}.png")
 
 

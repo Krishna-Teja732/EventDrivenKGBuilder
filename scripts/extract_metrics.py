@@ -6,7 +6,7 @@ from io import TextIOWrapper
 
 TOPOLOGY = [
     "ktree10",
-    # "ktree12",
+    "ktree12",
 ]
 
 FLOW_TUPLE = {
