@@ -6,7 +6,7 @@ from io import TextIOWrapper
 
 TOPOLOGY = [
     "ktree10",
-    "ktree12",
+    # "ktree12",
 ]
 
 FLOW_TUPLE = {
@@ -16,12 +16,12 @@ FLOW_TUPLE = {
 }
 
 METRICS = [
-    "QueuingDelay(s)",
     "ExecutionTime(s)",
+    "QueuingDelay(s)",
     "TotalTime(s)",
 ]
 
-APPROACH = {"id": "with Hash ID", "no_id": "with rand ID"}
+APPROACH = {"id": "HashKG", "no_id": "Baseline"}
 
 
 def init_arg_parse() -> argparse.ArgumentParser:
@@ -74,10 +74,10 @@ def write_event_delay_stats(
             f"{topo},{FLOW_TUPLE[flow]},{APPROACH[approach]},{rate},{metric},p99,{event_metrics[metric].quantile(0.99)}\n"
         )
         output_file.write(
-            f"{topo},{FLOW_TUPLE[flow]},{APPROACH[approach]},{rate},{metric},median,{event_metrics[metric].quantile(0.50)}\n"
+            f"{topo},{FLOW_TUPLE[flow]},{APPROACH[approach]},{rate},{metric},mean,{event_metrics[metric].mean()}\n"
         )
         output_file.write(
-            f"{topo},{FLOW_TUPLE[flow]},{APPROACH[approach]},{rate},{metric},average,{event_metrics[metric].mean()}\n"
+            f"{topo},{FLOW_TUPLE[flow]},{APPROACH[approach]},{rate},{metric},median,{event_metrics[metric].quantile(0.50)}\n"
         )
         output_file.flush()
 

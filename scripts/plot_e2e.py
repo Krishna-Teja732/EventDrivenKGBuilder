@@ -4,6 +4,8 @@ import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
 
+from extract_metrics import FLOW_TUPLE, TOPOLOGY
+
 sns.set_theme()
 sns.set(font_scale=2)
 
@@ -131,10 +133,7 @@ def print_event_delay_stats(event_metrics: pd.DataFrame):
     print(event_metrics.groupby("EventType").std())
 
 
-def plot_event_delay_stats(
-    event_metrics: pd.DataFrame,
-    prefix,
-):
+def plot_event_delay_stats(event_metrics: pd.DataFrame, topo, flow):
     print("-------Plotting event processing delay statistics--------")
     ev_types = {
         "CreateFlowRuleEvent": "AddFlow",
@@ -145,141 +144,77 @@ def plot_event_delay_stats(
     }
     event_metrics = event_metrics.replace({"EventType": ev_types})
 
-    fig, ax = plt.subplots()
-    ax.set_yscale("log")
-    plot = sns.boxplot(
-        data=event_metrics,
-        x="EventType",
-        y="TotalTime(s)",
-        showfliers=False,
-        hue="Approach",
+    event_metrics = event_metrics.loc[
+        (event_metrics["EventType"] == "AddFlow")
+        | (event_metrics["EventType"] == "DelFlow")
+    ]
+
+    view = pd.melt(
+        event_metrics,
+        id_vars=["Approach", "TimeStamp", "EventID", "EventType"],
+        var_name="Metric",
+        value_name="Time(s)",
     )
-    plot.get_figure().savefig(f"./plots/{prefix}_event_total_delay.png")
-    plt.clf()
 
-    fig, ax = plt.subplots()
-    ax.set_yscale("log")
-    plot = sns.boxplot(
-        data=event_metrics,
-        x="EventType",
-        y="QueuingDelay(s)",
-        showfliers=False,
-        hue="Approach",
-    )
-    plot.get_figure().savefig(f"./plots/{prefix}_event_queuing_delay.png")
-    plt.clf()
-
-    fig, ax = plt.subplots()
-    ax.set_yscale("log")
-    plot = sns.boxplot(
-        data=event_metrics,
-        x="EventType",
-        y="ExecutionTime(s)",
-        showfliers=False,
-        hue="Approach",
-    )
-    plot.get_figure().savefig(f"./plots/{prefix}_event_execution_time.png")
-    plt.clf()
-
-
-def plot_reqest_per_second_stats(all_evmet: pd.DataFrame, prefix):
-    rates = all_evmet.loc[all_evmet["EventInputRate"] != 0]
-    plot = sns.histplot(data=rates, x="EventInputRate", hue="Approach")
-    plot.get_figure().savefig(f"./plots/{prefix}_request_per_second.png")
-    plt.clf()
-
-
-def plot_event_rate_per_second_stats(all_metrics: pd.DataFrame, prefix):
-    event_rates = all_metrics[["EventInputRate", "EventOutputRate"]]
-    queue_size_history = all_metrics[["QueuedEvents"]]
-    event_tdelay_per_second = all_metrics[["TotalDelay(ms)"]]
-    new_node_rate = all_metrics[["NewNodeRate"]]
-
-    plot = sns.lineplot(data=event_rates)
-    plot.grid(False)
-    plot.set_xlabel("Time in seconds")
-    plot.set_ylabel("Event Rate per second")
-    plot.legend(loc="upper left")
-    second_ax = plot.axes.twinx()
-    # second_ax.set_yscale("log")
-    subplt = sns.lineplot(data=queue_size_history, ax=second_ax, palette=["r"])
-    subplt.grid(False)
-    subplt.set_ylabel("Number of Queued Events")
-    plot.get_figure().savefig(f"./plots/{prefix}_event_rate_per_second.png")
-    plt.clf()
-
-    plot = sns.lineplot(data=event_tdelay_per_second)
-    plot.set_xlabel("Time in seconds")
-    plot.set_ylabel("Total delay in milli seconds")
-    plot.legend(loc="upper left")
-    second_ax = plot.axes.twinx()
-    # second_ax.set_yscale("log")
-    subplt = sns.lineplot(data=queue_size_history, ax=second_ax, palette=["r"])
-    subplt.grid(False)
-    subplt.set_ylabel("Number of Queued Events")
-    plot.get_figure().savefig(f"./plots/{prefix}_delay_vs_queue.png")
-    plt.clf()
-
-    plot = sns.lineplot(data=new_node_rate)
-    plot.set_xlabel("Time in seconds")
-    plot.set_ylabel("New Node Rate per second")
-    plot.legend(loc="upper left")
-    second_ax = plot.axes.twinx()
-    # second_ax.set_yscale("log")
-    subplt = sns.lineplot(data=event_tdelay_per_second, ax=second_ax, palette=["r"])
-    subplt.grid(False)
-    subplt.set_ylabel("Total Delay in milli seconds")
-    plot.get_figure().savefig(f"./plots/{prefix}_delay_vs_new_node_rate.png")
-    plt.clf()
-
-    return all_metrics
-
-
-def plot_cdf(
-    metric_to_compare: str,
-    all_metrics_exp1: pd.DataFrame,
-    all_metrics_exp2: pd.DataFrame,
-    prefix1: str,
-    prefix2: str,
-    log_scale: bool = False,
-):
-    sns.set_theme(rc={"figure.figsize": (16, 9)})
-    sns.set(font_scale=2)
-
-    quantity1 = all_metrics_exp1[metric_to_compare].to_numpy()
-    quantity2 = all_metrics_exp2[metric_to_compare].to_numpy()
-
-    max_len = max(len(quantity1), len(quantity2))
-    quantity1 = np.append(quantity1, [np.nan] * (max_len - len(quantity1)))
-    quantity2 = np.append(quantity2, [np.nan] * (max_len - len(quantity2)))
-
-    data = np.hstack(
-        (
-            np.reshape(quantity1, (-1, 1)),
-            np.reshape(quantity2, (-1, 1)),
+    with sns.plotting_context(font_scale=2):
+        g = sns.FacetGrid(
+            view,
+            col="Metric",
+            col_order=["ExecutionTime(s)", "QueuingDelay(s)", "TotalTime(s)"],
+            height=7,
+        ).set(yscale="log")
+        g.map_dataframe(
+            sns.boxplot,
+            x="EventType",
+            y="Time(s)",
+            hue="Approach",
+            showfliers=False,
+            dodge=True,
+            palette=sns.color_palette("deep", 2),
         )
-    )
-    data = pd.DataFrame(
-        data,
-        columns=[
-            f"{metric_to_compare}_{prefix1}",
-            f"{metric_to_compare}_{prefix2}",
-        ],
-    )
+        g.fig.subplots_adjust(bottom=0.3)
+        g.add_legend()
+        sns.move_legend(
+            g,
+            loc="lower center",
+            title=None,
+            frameon=False,
+            ncol=2,
+            bbox_to_anchor=(0.45, 0.1),
+        )
 
-    fig, ax = plt.subplots()
-    if log_scale:
-        ax.set_xscale("log")
-    plot = sns.ecdfplot(data)
-    plot.set_xlabel(f"{metric_to_compare}")
-    plot.set_ylabel("CDF")
-    plot.get_figure().savefig(
-        f"./plots/cdf_{metric_to_compare}_{prefix1}_vs_{prefix2}.png"
-    )
-    plt.clf()
+        g.fig.suptitle(f"{topo} using flow tuple {flow} at 1000 ev/s", y=0.09, size=22)
+        g.figure.savefig(f"./plots/evtype_{topo}{FLOW_TUPLE[flow]}.png")
 
-    sns.set_theme(rc={"figure.figsize": (35, 7)})
-    sns.set(font_scale=2)
+
+def plot_cdf(evmet: pd.DataFrame, topo, flow):
+    view = evmet.loc[
+        :, ["ExecutionTime(s)", "QueuingDelay(s)", "TotalTime(s)", "Approach"]
+    ]
+    view = pd.melt(view, id_vars=["Approach"], var_name="Metric", value_name="Time(s)")
+
+    with sns.plotting_context(font_scale=2):
+        g = sns.FacetGrid(
+            view,
+            col="Metric",
+            col_order=["ExecutionTime(s)", "QueuingDelay(s)", "TotalTime(s)"],
+            height=7,
+            hue="Approach",
+        ).set(xscale="log")
+        g.map_dataframe(sns.ecdfplot, x="Time(s)")
+        g.fig.subplots_adjust(bottom=0.3)
+        g.add_legend()
+        sns.move_legend(
+            g,
+            loc="lower center",
+            title=None,
+            frameon=False,
+            ncol=2,
+            bbox_to_anchor=(0.45, 0.1),
+        )
+
+        g.fig.suptitle(f"{topo} using flow tuple {flow} at 1000 ev/s", y=0.09, size=22)
+        g.figure.savefig(f"./plots/cdf_{topo}{FLOW_TUPLE[flow]}.png")
 
 
 def init():
@@ -287,17 +222,9 @@ def init():
         prog="Plot statistics",
         description="Plot stats for given experiment",
     )
-    parser.add_argument("exp1")
-    parser.add_argument("exp2")
-    parser.add_argument("approach1")
-    parser.add_argument("approach2")
     parser.add_argument("-metrics_dir", default="metrics")
     parser.add_argument("-plot_stats", default=True)
     args = parser.parse_args()
-    prefix1 = args.exp1
-    prefix2 = args.exp2
-    app1 = args.approach1
-    app2 = args.approach2
     metrics_dir = args.metrics_dir
     plot_stats = bool(int(args.plot_stats))
     parser = argparse.ArgumentParser(
@@ -305,7 +232,7 @@ def init():
         description="Plot stats for given experiment",
     )
 
-    return prefix1, prefix2, app1, app2, metrics_dir, plot_stats
+    return metrics_dir, plot_stats
 
 
 def compute_metrics_helper(prefix, metrics_dir):
@@ -343,23 +270,74 @@ def combine_df(df1, df2, df1_mod, df2_mod):
 
 
 if __name__ == "__main__":
-    pre1, pre2, app1, app2, metrics_dir, plot_stats = init()
+    metrics_dir, plot_stats = init()
 
-    evmet1, _, _, all_evmet1 = compute_metrics_helper(pre1, metrics_dir)
-    evmet2, _, _, all_evmet2 = compute_metrics_helper(pre2, metrics_dir)
-
-    evmet = combine_df(evmet1, evmet2, app1, app2)
-    all_evmet = combine_df(all_evmet1, all_evmet2, app1, app2)
-
-    if plot_stats:
-        plot_event_delay_stats(evmet, f"{pre1}_{pre2}")
-        plot_reqest_per_second_stats(all_evmet, f"{pre1}_{pre2}")
-
-        for metric in ["ExecutionTime(s)", "TotalDelay(s)", "QueueingDelay(s)"]:
-            plot_cdf(
-                metric,
-                all_evmet,
-                all_evmet2,
-                app1,
-                app2,
+    for t in TOPOLOGY:
+        for f in FLOW_TUPLE:
+            evmet1, _, _, all_evmet1 = compute_metrics_helper(
+                f"{t}{f}_1000_id", metrics_dir
             )
+            evmet2, _, _, all_evmet2 = compute_metrics_helper(
+                f"{t}{f}_1000_no_id", metrics_dir
+            )
+
+            evmet = combine_df(evmet1, evmet2, "HashKG", "Baseline")
+            # all_evmet = combine_df(all_evmet1, all_evmet2, app1, app2)
+
+            if plot_stats:
+                # plot_reqest_per_second_stats(all_evmet, f"{pre1}_{pre2}")
+                plot_event_delay_stats(evmet, t, f)
+                plot_cdf(evmet, t, f)
+
+
+# def plot_reqest_per_second_stats(all_evmet: pd.DataFrame, prefix):
+#     rates = all_evmet.loc[all_evmet["EventInputRate"] != 0]
+#     plot = sns.histplot(data=rates, x="EventInputRate", hue="Approach")
+#     plot.get_figure().savefig(f"./plots/{prefix}_request_per_second.png")
+#     plt.clf()
+
+
+# def plot_event_rate_per_second_stats(all_metrics: pd.DataFrame, prefix):
+#     event_rates = all_metrics[["EventInputRate", "EventOutputRate"]]
+#     queue_size_history = all_metrics[["QueuedEvents"]]
+#     event_tdelay_per_second = all_metrics[["TotalDelay(ms)"]]
+#     new_node_rate = all_metrics[["NewNodeRate"]]
+#
+#     plot = sns.lineplot(data=event_rates)
+#     plot.grid(False)
+#     plot.set_xlabel("Time in seconds")
+#     plot.set_ylabel("Event Rate per second")
+#     plot.legend(loc="upper left")
+#     second_ax = plot.axes.twinx()
+#     # second_ax.set_yscale("log")
+#     subplt = sns.lineplot(data=queue_size_history, ax=second_ax, palette=["r"])
+#     subplt.grid(False)
+#     subplt.set_ylabel("Number of Queued Events")
+#     plot.get_figure().savefig(f"./plots/{prefix}_event_rate_per_second.png")
+#     plt.clf()
+#
+#     plot = sns.lineplot(data=event_tdelay_per_second)
+#     plot.set_xlabel("Time in seconds")
+#     plot.set_ylabel("Total delay in milli seconds")
+#     plot.legend(loc="upper left")
+#     second_ax = plot.axes.twinx()
+#     # second_ax.set_yscale("log")
+#     subplt = sns.lineplot(data=queue_size_history, ax=second_ax, palette=["r"])
+#     subplt.grid(False)
+#     subplt.set_ylabel("Number of Queued Events")
+#     plot.get_figure().savefig(f"./plots/{prefix}_delay_vs_queue.png")
+#     plt.clf()
+#
+#     plot = sns.lineplot(data=new_node_rate)
+#     plot.set_xlabel("Time in seconds")
+#     plot.set_ylabel("New Node Rate per second")
+#     plot.legend(loc="upper left")
+#     second_ax = plot.axes.twinx()
+#     # second_ax.set_yscale("log")
+#     subplt = sns.lineplot(data=event_tdelay_per_second, ax=second_ax, palette=["r"])
+#     subplt.grid(False)
+#     subplt.set_ylabel("Total Delay in milli seconds")
+#     plot.get_figure().savefig(f"./plots/{prefix}_delay_vs_new_node_rate.png")
+#     plt.clf()
+#
+#     return all_metrics
