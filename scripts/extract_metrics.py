@@ -10,9 +10,9 @@ TOPOLOGY = [
 ]
 
 FLOW_TUPLE = {
-    "ecmpv2_ext": "(eth_dst)",
-    "ecmpv1_ext": "(in_port eth_dst)",
-    "ecmp_ext": "(eth_src eth_dst)",
+    "ecmpv1": "(eth_dst)",
+    "ecmpv2": "(in_port eth_dst)",
+    "ecmpv3": "(eth_src eth_dst)",
 }
 
 METRICS = [

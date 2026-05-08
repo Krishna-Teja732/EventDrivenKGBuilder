@@ -4,20 +4,20 @@ from utils.db_helper import connect_to_database
 
 def topology_dump(tx: Transaction):
     HOST_SWITCH_LINKS_QUERY = (
-        "match (s:OpenFlowSwitch)-[:ConnectedToHost]->(h) return s, h"
+        "match (s:ForwardingDevice)-[:ConnectedTo]->(h:Host) return s, h"
     )
     SWITCH_LINKS_QUERY = (
-        "match (s:OpenFlowSwitch)-[:ConnectedToSwitch]->(s1) return s, s1"
+        "match (s:ForwardingDevice)-[:ConnectedTo]->(s1:ForwardingDevice) return s, s1"
     )
     host_switch_links = tx.run(HOST_SWITCH_LINKS_QUERY).fetch(1000)
     switch_links = tx.run(SWITCH_LINKS_QUERY).fetch(1000)
     for record in host_switch_links:
         print(
-            f"Switch DPID: {record["s"]["datapathID"]} --- Host MAC: {record["h"]["nodeID"]}"
+            f"Switch DPID: {record["s"]["nodeID"]} --- Host MAC: {record["h"]["nodeID"]}"
         )
     for record in switch_links:
         print(
-            f"Switch DPID: {record["s"]["datapathID"]} --- Switch DPID: {record["s1"]["datapathID"]}"
+            f"Switch DPID: {record["s"]["nodeID"]} --- Switch DPID: {record["s1"]["nodeID"]}"
         )
 
     print(f"Number of links: {len(host_switch_links) + len(switch_links)}")

@@ -2,21 +2,14 @@ package in.ac.iith.kgbuilder.database.schema.relations;
 
 import java.util.Objects;
 
-import org.springframework.data.neo4j.core.schema.RelationshipId;
-import org.springframework.data.neo4j.core.schema.RelationshipProperties;
-import org.springframework.data.neo4j.core.schema.TargetNode;
-
 import in.ac.iith.kgbuilder.database.schema.nodes.ActionType;
 
-@RelationshipProperties
 public class HasActionType {
 
-	@RelationshipId
 	private String id;
 
 	private int order;
 
-	@TargetNode
 	private ActionType actionType;
 
 	public HasActionType(int order, ActionType actionType) {
@@ -24,11 +17,11 @@ public class HasActionType {
 		this.order = order;
 	}
 
-	public int getOrder() {
+	public int order() {
 		return order;
 	}
 
-	public ActionType getActionType() {
+	public ActionType actionType() {
 		return actionType;
 	}
 

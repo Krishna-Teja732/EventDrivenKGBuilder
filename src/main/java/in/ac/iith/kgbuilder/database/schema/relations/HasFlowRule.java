@@ -1,54 +1,41 @@
 package in.ac.iith.kgbuilder.database.schema.relations;
 
-import java.util.Objects;
-
-import org.springframework.data.neo4j.core.schema.RelationshipId;
-import org.springframework.data.neo4j.core.schema.RelationshipProperties;
-import org.springframework.data.neo4j.core.schema.TargetNode;
+import org.apache.commons.codec.digest.DigestUtils;
+import org.neo4j.graphdb.RelationshipType;
 
 import in.ac.iith.kgbuilder.database.schema.nodes.FlowRule;
+import in.ac.iith.kgbuilder.database.schema.nodes.ForwardingDevice;
 
-@RelationshipProperties
-public class HasFlowRule {
+public class HasFlowRule extends HashKGRelation {
 
-	@RelationshipId
-	private String id;
+	private ForwardingDevice forwardingDevice;
 
 	private int priority;
 
-	@TargetNode
 	private FlowRule flowRule;
 
-	public HasFlowRule(int priority, FlowRule flowRule) {
+	public HasFlowRule(int priority, FlowRule flowRule, ForwardingDevice forwardingDevice) {
+		super(DigestUtils.sha256Hex(flowRule.nodeID() + ":" + forwardingDevice.nodeID()),
+				RelationshipType.withName(HasFlowRule.class.getSimpleName()));
+		this.forwardingDevice = forwardingDevice;
 		this.priority = priority;
 		this.flowRule = flowRule;
 	}
 
-	public FlowRule getFlowRule() {
+	public FlowRule flowRule() {
 		return flowRule;
 	}
 
-	public int getPriority() {
+	public int priority() {
 		return priority;
 	}
 
-	@Override
-	public boolean equals(Object obj) {
-		if (!(obj instanceof HasFlowRule)) {
-			return false;
-		}
-		HasFlowRule hasFlowRule = (HasFlowRule) obj;
-		return Objects.equals(this.priority, hasFlowRule.priority)
-				&& Objects.equals(this.flowRule, hasFlowRule.flowRule);
-	}
-
-	@Override
-	public int hashCode() {
-		return Objects.hash(this.priority, this.flowRule);
+	public ForwardingDevice forwardingDevice() {
+		return forwardingDevice;
 	}
 
 	@Override
 	public String toString() {
-		return String.format("[priority: %d, %s]", this.priority, this.flowRule);
+		return String.format("HasFlowRule[priority: %d, %s]", this.priority, this.flowRule);
 	}
 }

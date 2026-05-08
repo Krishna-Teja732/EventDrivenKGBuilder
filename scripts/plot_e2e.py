@@ -35,15 +35,11 @@ def convert_ns_to_s(data: pd.DataFrame):
 
 
 def compute_stats_per_second(
-    event_info: pd.DataFrame,
-    node_info: pd.DataFrame,
-    event_metrics: pd.DataFrame,
-    prefix,
+    event_info: pd.DataFrame, event_metrics: pd.DataFrame, time_step_seconds
 ):
     input_rate_per_second = [0]
     output_rate_per_second = [0]
     queue_size_history = [0]
-    new_node_rate = [0]
     event_total_delay_per_sec = [0]
     event_q_delay_per_sec = [0]
     event_processing_delay_per_sec = [0]
@@ -53,7 +49,7 @@ def compute_stats_per_second(
     finished_events = event_info[event_info["EventPhase"] == "Finished"]
     last_record = time_stamps[time_stamps.size - 1]
     start = time_stamps[0]
-    end = time_stamps[0] + pd.to_timedelta(1, unit="s")
+    end = time_stamps[0] + pd.to_timedelta(time_step_seconds, unit="s")
     while start <= last_record:
         input_event = queued_events.loc[
             (queued_events["TimeStamp"] >= start) & (queued_events["TimeStamp"] < end)
@@ -64,10 +60,6 @@ def compute_stats_per_second(
             & (finished_events["TimeStamp"] < end)
         ]
         output_event_rate = output_event.shape[0]
-        node_ids = node_info.loc[
-            (node_info["TimeStamp"] >= start) & (node_info["TimeStamp"] < end)
-        ]["NodeID"].to_numpy()
-        node_ids = set(np.unique(node_ids))
         if queue_size_history[-1] + input_rate - output_event_rate < 0:
             queue_size_history.append(0)
         else:
@@ -87,10 +79,8 @@ def compute_stats_per_second(
         event_processing_delay_per_sec.append(process_delay.mean())
         input_rate_per_second.append(input_rate)
         output_rate_per_second.append(output_event_rate)
-        new_node_rate.append(len(node_ids - unique_node_ids))
-        unique_node_ids = unique_node_ids.union(node_ids)
         start = end
-        end = start + pd.to_timedelta(1, unit="s")
+        end = start + pd.to_timedelta(time_step_seconds, unit="s")
 
     all_metrics = np.hstack(
         (
@@ -98,7 +88,6 @@ def compute_stats_per_second(
             np.reshape(input_rate_per_second, (-1, 1)),
             np.reshape(output_rate_per_second, (-1, 1)),
             np.reshape(queue_size_history, (-1, 1)),
-            np.reshape(new_node_rate, (-1, 1)),
             np.reshape(event_total_delay_per_sec, (-1, 1)),
             np.reshape(event_processing_delay_per_sec, (-1, 1)),
             np.reshape(event_q_delay_per_sec, (-1, 1)),
@@ -111,7 +100,6 @@ def compute_stats_per_second(
             "EventInputRate",
             "EventOutputRate",
             "QueuedEvents",
-            "NewNodeRate",
             "TotalDelay(s)",
             "ExecutionTime(s)",
             "QueueingDelay(s)",
@@ -228,30 +216,23 @@ def init():
     )
     parser.add_argument("-metrics_dir", default="metrics")
     parser.add_argument("-plot_stats", default=True)
+    parser.add_argument("-time_step_seconds", default=60)
     args = parser.parse_args()
     metrics_dir = args.metrics_dir
     plot_stats = bool(int(args.plot_stats))
-    parser = argparse.ArgumentParser(
-        prog="Plot statistics",
-        description="Plot stats for given experiment",
-    )
+    time_step_seconds = int(args.time_step_seconds)
 
-    return metrics_dir, plot_stats
+    return metrics_dir, plot_stats, time_step_seconds
 
 
-def compute_metrics_helper(prefix, metrics_dir):
+def compute_metrics_helper(approach: str, metrics_dir: str, time_step_seconds: int):
     event_metrics = pd.read_csv(
-        f"./{metrics_dir}/event_metrics_{prefix}.csv",
+        f"./{metrics_dir}/event_metrics_{approach}.csv",
         na_filter=True,
         parse_dates=["TimeStamp"],
     )
     event_logs = pd.read_csv(
-        f"./{metrics_dir}/event_info_{prefix}.csv",
-        na_filter=True,
-        parse_dates=["TimeStamp"],
-    )
-    node_info = pd.read_csv(
-        f"./{metrics_dir}/node_info_{prefix}.csv",
+        f"./{metrics_dir}/event_info_{approach}.csv",
         na_filter=True,
         parse_dates=["TimeStamp"],
     )
@@ -262,86 +243,35 @@ def compute_metrics_helper(prefix, metrics_dir):
     return (
         event_metrics,
         event_logs,
-        node_info,
-        compute_stats_per_second(event_logs, node_info, event_metrics, prefix),
+        compute_stats_per_second(
+            event_logs, event_metrics, time_step_seconds=time_step_seconds
+        ),
     )
 
 
-def combine_df(df1, df2, df1_mod, df2_mod):
-    df1["Approach"] = len(df1) * [df1_mod]
-    df2["Approach"] = len(df2) * [df2_mod]
+def combine_df(
+    df1: pd.DataFrame, df2: pd.DataFrame, df1_approach: str, df2_approach: str
+):
+    df1["Approach"] = len(df1) * [df1_approach]
+    df2["Approach"] = len(df2) * [df2_approach]
     return pd.concat([df1, df2], axis=0)
 
 
 if __name__ == "__main__":
-    metrics_dir, plot_stats = init()
+    metrics_dir, plot_stats, time_step_seconds = init()
 
     for t in TOPOLOGY:
         for f in FLOW_TUPLE:
-            evmet1, _, _, all_evmet1 = compute_metrics_helper(
-                f"{t}{f}_1000_id", metrics_dir
+            evmet1, _, all_evmet1 = compute_metrics_helper(
+                f"{t}{f}_1000_id", metrics_dir, time_step_seconds
             )
-            evmet2, _, _, all_evmet2 = compute_metrics_helper(
-                f"{t}{f}_1000_no_id", metrics_dir
+            evmet2, _, all_evmet2 = compute_metrics_helper(
+                f"{t}{f}_1000_no_id", metrics_dir, time_step_seconds
             )
-
-            evmet = combine_df(evmet1, evmet2, "HashKG", "Baseline")
-            # all_evmet = combine_df(all_evmet1, all_evmet2, app1, app2)
 
             if plot_stats:
-                # plot_reqest_per_second_stats(all_evmet, f"{pre1}_{pre2}")
+                evmet = combine_df(evmet1, evmet2, "HashKG", "Baseline")
+                all_evmet = combine_df(all_evmet1, all_evmet2, "HashKG", "Baseline")
+
                 plot_event_delay_stats(evmet, t, f)
                 plot_cdf(evmet, t, f)
-
-
-# def plot_reqest_per_second_stats(all_evmet: pd.DataFrame, prefix):
-#     rates = all_evmet.loc[all_evmet["EventInputRate"] != 0]
-#     plot = sns.histplot(data=rates, x="EventInputRate", hue="Approach")
-#     plot.get_figure().savefig(f"./plots/{prefix}_request_per_second.png")
-#     plt.clf()
-
-
-# def plot_event_rate_per_second_stats(all_metrics: pd.DataFrame, prefix):
-#     event_rates = all_metrics[["EventInputRate", "EventOutputRate"]]
-#     queue_size_history = all_metrics[["QueuedEvents"]]
-#     event_tdelay_per_second = all_metrics[["TotalDelay(ms)"]]
-#     new_node_rate = all_metrics[["NewNodeRate"]]
-#
-#     plot = sns.lineplot(data=event_rates)
-#     plot.grid(False)
-#     plot.set_xlabel("Time in seconds")
-#     plot.set_ylabel("Event Rate per second")
-#     plot.legend(loc="upper left")
-#     second_ax = plot.axes.twinx()
-#     # second_ax.set_yscale("log")
-#     subplt = sns.lineplot(data=queue_size_history, ax=second_ax, palette=["r"])
-#     subplt.grid(False)
-#     subplt.set_ylabel("Number of Queued Events")
-#     plot.get_figure().savefig(f"./plots/{prefix}_event_rate_per_second.png")
-#     plt.clf()
-#
-#     plot = sns.lineplot(data=event_tdelay_per_second)
-#     plot.set_xlabel("Time in seconds")
-#     plot.set_ylabel("Total delay in milli seconds")
-#     plot.legend(loc="upper left")
-#     second_ax = plot.axes.twinx()
-#     # second_ax.set_yscale("log")
-#     subplt = sns.lineplot(data=queue_size_history, ax=second_ax, palette=["r"])
-#     subplt.grid(False)
-#     subplt.set_ylabel("Number of Queued Events")
-#     plot.get_figure().savefig(f"./plots/{prefix}_delay_vs_queue.png")
-#     plt.clf()
-#
-#     plot = sns.lineplot(data=new_node_rate)
-#     plot.set_xlabel("Time in seconds")
-#     plot.set_ylabel("New Node Rate per second")
-#     plot.legend(loc="upper left")
-#     second_ax = plot.axes.twinx()
-#     # second_ax.set_yscale("log")
-#     subplt = sns.lineplot(data=event_tdelay_per_second, ax=second_ax, palette=["r"])
-#     subplt.grid(False)
-#     subplt.set_ylabel("Total Delay in milli seconds")
-#     plot.get_figure().savefig(f"./plots/{prefix}_delay_vs_new_node_rate.png")
-#     plt.clf()
-#
-#     return all_metrics

@@ -13,11 +13,11 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.util.Pair;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Value;
 
+import in.ac.iith.kgbuilder.utils.Pair;
 import in.ac.iith.kgbuilder.updatehandler.events.Event;
 
 @Service
@@ -34,12 +34,12 @@ public class EventScheduler {
 		this.logger = LoggerFactory.getLogger(this.getClass());
 	}
 
-	public void createEventQueue(Long queueID) {
+	public void createEventQueue(String queueID) {
 		EventQueue queue = new EventQueue(queueID);
 		eventQueueMap.put(queueID, queue);
 	}
 
-	public boolean pushEvent(Long queueID, Event event) throws InterruptedException {
+	public boolean pushEvent(String queueID, Event event) throws InterruptedException {
 		EventQueue eventQueue = eventQueueMap.get(queueID);
 		boolean isAdded = eventQueue.addEvent(event);
 		schedule.add(eventQueue);
@@ -47,7 +47,7 @@ public class EventScheduler {
 	}
 
 	@Async("push-events-vthread-executor")
-	public CompletableFuture<Boolean> pushEventAsync(Long queueID, Event event) {
+	public CompletableFuture<Boolean> pushEventAsync(String queueID, Event event) {
 		EventQueue eventQueue = eventQueueMap.get(queueID);
 		try {
 			boolean isAdded = eventQueue.addEvent(event);
@@ -59,24 +59,24 @@ public class EventScheduler {
 		}
 	}
 
-	public Pair<Long, List<Event>> popEvents() throws InterruptedException {
+	public Pair<String, List<Event>> popEvents() throws InterruptedException {
 		EventQueue eventQueue = schedule.remove();
-		Long queueID = eventQueue.queueID;
+		String queueID = eventQueue.queueID;
 		return Pair.of(queueID, eventQueue.removeAllEvents());
 	}
 
-	public void resumeSchedule(Long queueID) {
+	public void resumeSchedule(String queueID) {
 		EventQueue eventQueue = eventQueueMap.get(queueID);
 		schedule.setSchedulabeAndAddQueue(eventQueue);
 	}
 
 	private class EventQueue {
-		final Long queueID;
+		final String queueID;
 		final LinkedBlockingQueue<Event> events;
 		boolean isSchedulable;
 		boolean isScheduled;
 
-		public EventQueue(Long queueID) {
+		public EventQueue(String queueID) {
 			this.queueID = queueID;
 			this.events = new LinkedBlockingQueue<>();
 			this.isSchedulable = true;
@@ -114,7 +114,7 @@ public class EventScheduler {
 	}
 
 	private class EventQueueMap {
-		final HashMap<Long, EventQueue> map;
+		final HashMap<String, EventQueue> map;
 
 		final ReentrantReadWriteLock mapLock;
 
@@ -123,7 +123,7 @@ public class EventScheduler {
 			map = new HashMap<>();
 		}
 
-		public EventQueue get(Long queueID) {
+		public EventQueue get(String queueID) {
 			mapLock.readLock().lock();
 			try {
 				return map.get(queueID);
@@ -132,7 +132,7 @@ public class EventScheduler {
 			}
 		}
 
-		public void put(Long queueID, EventQueue eventQueue) {
+		public void put(String queueID, EventQueue eventQueue) {
 			mapLock.writeLock().lock();
 			try {
 				if (map.containsKey(queueID)) {

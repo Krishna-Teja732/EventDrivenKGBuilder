@@ -1,43 +1,31 @@
 package in.ac.iith.kgbuilder.updatehandler.events;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
 
-import org.neo4j.driver.exceptions.TransientException;
-import org.springframework.core.retry.Retryable;
-import org.springframework.data.util.Pair;
 import org.springframework.util.StopWatch;
 import org.springframework.util.StopWatch.TaskInfo;
 
-import in.ac.iith.kgbuilder.database.repository.ForwardingDeviceRepository;
+import in.ac.iith.kgbuilder.database.GraphQueryHelper;
+import in.ac.iith.kgbuilder.database.schema.nodes.ForwardingDevice;
 
-public abstract class Event implements Retryable<List<Pair<String, String>>> {
-
-	protected Long datapathID;
+public abstract class Event implements Runnable {
 
 	protected final String eventID;
 
 	protected final StopWatch stopWatch;
 
-	protected ForwardingDeviceRepository deviceRepository;
+	protected GraphQueryHelper graphQueryHelper;
 
-	public Event(Long datapathID, ForwardingDeviceRepository deviceRepository) {
-		this.datapathID = datapathID;
+	public Event(GraphQueryHelper graphQueryHelper) {
 		this.eventID = UUID.randomUUID().toString();
 		this.stopWatch = new StopWatch();
-		this.deviceRepository = deviceRepository;
+		this.graphQueryHelper = graphQueryHelper;
 		this.setEventQueued();
 	}
 
-	public abstract List<Pair<String, String>> execute() throws TransientException;
-
 	public String getEventID() {
 		return eventID;
-	}
-
-	public Long getDatapathID() {
-		return datapathID;
 	}
 
 	public void setEventQueued() {

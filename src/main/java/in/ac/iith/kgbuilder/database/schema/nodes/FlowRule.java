@@ -1,58 +1,31 @@
 package in.ac.iith.kgbuilder.database.schema.nodes;
 
-import java.util.Objects;
-
 import org.apache.commons.codec.digest.DigestUtils;
-import org.springframework.data.neo4j.core.schema.Id;
-import org.springframework.data.neo4j.core.schema.Node;
-import org.springframework.data.neo4j.core.schema.Relationship;
-import org.springframework.data.neo4j.core.schema.Relationship.Direction;
+import org.neo4j.graphdb.Label;
 
-@Node
-public class FlowRule {
+public class FlowRule extends HashKGNode {
 
-	@Id
-	private String nodeID;
+	private final FlowMatch flowMatch;
 
-	@Relationship(type = "HasMatch", direction = Direction.OUTGOING)
-	private FlowMatch flowMatch;
-
-	@Relationship(type = "HasAction", direction = Direction.OUTGOING)
-	private FlowAction flowAction;
+	private final FlowAction flowAction;
 
 	public FlowRule(FlowMatch flowMatch, FlowAction flowAction) {
-		this.nodeID = DigestUtils.sha256Hex(flowMatch.getNodeID() + ":" + flowAction.getNodeID());
+		super(DigestUtils.sha256Hex(flowMatch.nodeID() + ":" + flowAction.nodeID()),
+				Label.label(FlowRule.class.getSimpleName()));
 		this.flowMatch = flowMatch;
 		this.flowAction = flowAction;
 	}
 
-	public FlowMatch getFlowMatch() {
+	public FlowMatch flowMatch() {
 		return this.flowMatch;
 	}
 
-	public FlowAction getFlowAction() {
+	public FlowAction flowAction() {
 		return this.flowAction;
-	}
-
-	public String getNodeID() {
-		return nodeID;
-	}
-
-	@Override
-	public boolean equals(Object obj) {
-		if (!(obj instanceof FlowRule)) {
-			return false;
-		}
-		return ((FlowRule) obj).nodeID.equals(this.nodeID);
-	}
-
-	@Override
-	public int hashCode() {
-		return Objects.hashCode(nodeID);
 	}
 
 	@Override
 	public String toString() {
-		return String.format("FlowRule[%s, %s]", flowMatch, flowAction);
+		return String.format("FlowRule[nodeID: %s, %s, %s]", this.nodeID, flowMatch, flowAction);
 	}
 }

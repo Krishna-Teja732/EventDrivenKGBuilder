@@ -1,33 +1,19 @@
 package in.ac.iith.kgbuilder.updatehandler.events;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import org.springframework.data.util.Pair;
-
 import in.ac.iith.kgbuilder.api.dto.flowrule.FlowRuleDTO;
-import in.ac.iith.kgbuilder.database.schema.nodes.FlowMatch;
-import in.ac.iith.kgbuilder.database.schema.nodes.FlowRule;
-import in.ac.iith.kgbuilder.database.repository.ForwardingDeviceRepository;
+import in.ac.iith.kgbuilder.database.GraphQueryHelper;
 
 public class DeleteFlowRuleEvent extends FlowRuleEvent {
 
-	public DeleteFlowRuleEvent(Long datapathID,
-			Long tableID,
-			int priority,
+	public DeleteFlowRuleEvent(String forwardingDeviceID,
 			FlowRuleDTO flowRuleDTO,
-			ForwardingDeviceRepository deviceRepository) {
-		super(datapathID, tableID, priority, flowRuleDTO, deviceRepository);
+			GraphQueryHelper graphQueryHelper) {
+		super(forwardingDeviceID, flowRuleDTO, graphQueryHelper);
 	}
 
 	@Override
-	public List<Pair<String, String>> execute() {
-		FlowRule flowRule = this.mapToFlowRule(new ArrayList<>());
-		deviceRepository.deleteFlowRuleFromSwitchWithFlowID(datapathID,
-				priority,
-				tableID,
-				flowRule.getNodeID());
-		return List.of();
+	public void run() {
+		graphQueryHelper.deleteFlowRuleUsingFlowRuleID(this.mapToFlowRule());
 	}
 
 }

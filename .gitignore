@@ -1,6 +1,6 @@
 .gradle
-build/
-debug/
+**/run
+**/build
 /scripts/plots/*
 /scripts/metrics/*
 !gradle/wrapper/gradle-wrapper.jar
@@ -37,7 +37,3 @@ out/
 
 ### VS Code ###
 .vscode/
-
-### Docker Container ###
-/docker/otel-collector/logs
-/docker/neo4j/data

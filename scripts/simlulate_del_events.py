@@ -5,16 +5,8 @@ from copy import deepcopy
 from pprint import pprint
 
 
-async def send_request(method: str, url: str, body: dict):
-    match method:
-        case "post":
-            pass
-        case "delete":
-            pass
-
-
-def read_file(mod: str) -> list[dict]:
-    with open(f"./events/events_{mod}.txt", "r") as file:
+def read_file(filepath: str) -> list[dict]:
+    with open(filepath, "r") as file:
         result = file.readlines()
 
     events = list()

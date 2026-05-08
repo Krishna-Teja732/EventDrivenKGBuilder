@@ -51,10 +51,21 @@
 - [x] Add event logging
     - [x] Event creation
     - [x] Event processing 
-    - [ ] Neo4j transactions
+    - [ ] ~~Neo4j transactions~~
 - [x] Add KG Application scripts
 - [x] Try acquiring exclusive locks
-- [ ] Check if indexes are a overhead or improvement
+- [x] Check if indexes are a overhead or improvement
 
 ~~- [ ] Update mininet topo at runtime
 - [ ] Check if Host access switch changes are reflected~~
+
+- [x] Complete queries
+- [x] Req fmt change file 
+- [x] Req fmt change ryu: url changes
+- [x] Req fmt change ryu: Dump flow action  
+- [x] Modify tests
+- [x] Config server 
+- [x] Test prio effects 
+- [ ] Rand id migrate
+- [ ] Migrate to virtual threads per event
+- [ ] Ryu 5 tuple 

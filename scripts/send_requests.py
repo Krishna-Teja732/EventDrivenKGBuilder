@@ -27,7 +27,7 @@ async def send_request(method: str, url: str, body: dict):
 
 
 def read_file(mod: str) -> list[dict]:
-    with open(f"./events/events_{mod}.txt", "r") as file:
+    with open(f"./events/{mod}.txt", "r") as file:
         result = file.readlines()
     formatted_requests = list()
     for val in result:
@@ -55,7 +55,9 @@ def create_batch_req(arr: list[dict], rate_limit=1000) -> list[list[dict]]:
     return result
 
 
-def send_requests(batch_requests: list[list[dict]], requests_len: int, enable_rate_limit: bool):
+def send_requests(
+    batch_requests: list[list[dict]], requests_len: int, enable_rate_limit: bool
+):
     req_count = 0
     for batch in batch_requests:
         print(f"\rSending requests: {req_count}/{requests_len}", end="")
