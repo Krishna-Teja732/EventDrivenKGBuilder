@@ -46,6 +46,7 @@ public class GraphQueryHelper extends GraphQuery {
 				.setConfig(GraphDatabaseSettings.pagecache_memory, pageCache * 1000L * 1000L * 1000L)
 				.setConfig(GraphDatabaseSettings.pagecache_direct_io, true)
 				.setConfig(GraphDatabaseSettings.pagecache_async_io, true)
+				.setConfig(GraphDatabaseSettings.dense_node_threshold, 1)
 				.setConfig(BoltConnector.enabled, boltEnabled)
 				.setConfig(BoltConnector.listen_address, new SocketAddress("localhost", 7687))
 				.build();

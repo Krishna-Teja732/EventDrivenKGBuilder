@@ -1,31 +1,19 @@
 package in.ac.iith.kgbuilder.database.schema.nodes;
 
+import java.util.Map;
 import org.apache.commons.codec.digest.DigestUtils;
-import org.neo4j.graphdb.Label;
 
 public class MatchType extends HashKGNode {
 
-	private String matchField;
-
-	private String matchValue;
-
-	public MatchType(String matchField, String matchValue) {
-		super(DigestUtils.sha256Hex(matchField + ":" + matchValue),
-				Label.label(MatchType.class.getSimpleName()));
-		this.matchField = matchField;
-		this.matchValue = matchValue;
+	private MatchType() {
 	}
 
-	public String matchField() {
-		return matchField;
-	}
-
-	public String matchValue() {
-		return matchValue;
+	public static String buildNodeID(String matchField, String matchValue) {
+		return DigestUtils.sha256Hex(matchField + ":" + matchValue);
 	}
 
 	@Override
 	public String toString() {
-		return String.format("MatchType[field: %s, value: %s]", this.matchField, this.matchValue);
+		return String.format("MatchType[%s]", props.toString());
 	}
 }

@@ -5,7 +5,6 @@ import org.slf4j.LoggerFactory;
 
 import in.ac.iith.kgbuilder.database.schema.nodes.*;
 import in.ac.iith.kgbuilder.database.schema.relations.ConnectedTo;
-import in.ac.iith.kgbuilder.database.schema.relations.HasFlowRule;
 
 import java.util.Map;
 
@@ -32,28 +31,23 @@ public abstract class GraphQuery {
 	 * No operations are performed if node with given ID exists.
 	 * Returns true, if new node is created, false if node already exists
 	 */
-	public boolean createGraphNode(HashKGNode kgNode) {
-		boolean newNode = false;
+	public void createForwardingDevice(ForwardingDevice forwardingDevice) {
 		try (Transaction tx = this.graphDB.beginTx()) {
-			var result = tx.execute(String.format("MERGE (:%s {nodeID: $nodeID})", kgNode.label()),
-					Map.of("nodeID", kgNode.nodeID()));
-			if (result.getQueryStatistics().getPropertiesSet() > 0) {
-				newNode = true;
-			}
+			tx.execute("MERGE (:ForwardingDevice {nodeID: $nodeID})",
+					Map.of("nodeID", forwardingDevice.nodeID()));
 			tx.commit();
 		} catch (Exception e) {
 			this.logger.error("Cannot Create Node", e);
 		}
-		return newNode;
 	}
 
 	/**
 	 * Deletes an existing {@link HashKGNode} with given ID
 	 */
-	public void deleteGraphNode(HashKGNode kgNode) {
+	public void deleteFowardingDevice(ForwardingDevice forwardingDevice) {
 		try (Transaction tx = this.graphDB.beginTx()) {
-			tx.execute(String.format("MATCH (n:%s {nodeID: $nodeID}) DETACH DELETE n", kgNode.label()),
-					Map.of("nodeID", kgNode.nodeID()));
+			tx.execute("MATCH (n:ForwardingDevice {nodeID: $nodeID}) DETACH DELETE n",
+					Map.of("nodeID", forwardingDevice.nodeID()));
 			tx.commit();
 		} catch (Exception e) {
 			this.logger.error("Cannot Delete node", e);
@@ -61,25 +55,31 @@ public abstract class GraphQuery {
 	}
 
 	/**
-	 * Adds the {@link FlowRule} to the given {@link ForwardingDevice}. This
-	 * function assumes that the FlowRule node alread exists.
+	 * Creates all nodes representing a flow rule and add it to the forwarding
+	 * device.
 	 */
-	public void addFlowRuleToForwardingDevice(HasFlowRule hasFlowRule) {
-		var forwardingDevice = hasFlowRule.forwardingDevice();
-		var flowRule = hasFlowRule.flowRule();
-		var queryTemplate = String.format("MATCH (fd:%s {nodeID: $fdID})\n", forwardingDevice.label()) +
-				String.format("MATCH (fr:%s {nodeID: $frID})\n", flowRule.label()) +
-				String.format("MERGE (fd)-[:%s {relationID: $relationID, priority: $priority}]->(fr)",
-						hasFlowRule.type());
-
+	public void createFlowRule(Map<String, Object> params) {
+		String queryTemplate = "WITH $MatchType as MatchType, $ActionType as ActionType\n" +
+				"MATCH (fd:ForwardingDevice {nodeID: $ForwardingDeviceNodeID})\n" +
+				"MERGE (fr:FlowRule {nodeID: $FlowRuleNodeID})\n" +
+				"MERGE (fm:FlowMatch {nodeID: $FlowMatchNodeID})\n" +
+				"MERGE (fa:FlowAction {nodeID: $FlowActionNodeID})" +
+				"MERGE (fd)-[:HasFlowRule {relationID: $HasFlowRuleRelationID, priority: $FlowRulePriority}]->(fr)\n"
+				+
+				"MERGE (fr)-[:HasFlowMatch]->(fm)\n" +
+				"MERGE (fr)-[:HasFlowAction]->(fa)\n" +
+				"FOREACH (mt in MatchType | MERGE(mtn:MatchType {nodeID: mt.nodeID, matchField: mt.matchField, matchValue: mt.matchValue})\n"
+				+
+				"MERGE (fm)-[:HasMatchType]->(mtn))\n"
+				+
+				"FOREACH (at in ActionType | MERGE(atn:ActionType {nodeID: at.nodeID, actionType: at.actionType, actionAttribute: at.actionAttribute})\n"
+				+
+				"MERGE (fa)-[:HasActionType {order: at.order}]->(atn))";
 		try (Transaction tx = this.graphDB.beginTx()) {
-			tx.execute(queryTemplate, Map.of("relationID", hasFlowRule.relationID(),
-					"priority", hasFlowRule.priority(),
-					"fdID", forwardingDevice.nodeID(),
-					"frID", flowRule.nodeID()));
+			tx.execute(queryTemplate, params);
 			tx.commit();
 		} catch (Exception e) {
-			this.logger.error("Cannot create HasFlowRule relation", e);
+			this.logger.error("Cannot Create Flow rule", e);
 		}
 	}
 
@@ -88,112 +88,12 @@ public abstract class GraphQuery {
 	 * This function does not delete the FlowRule Node instead deletes the
 	 * HasFlowRule relation from the ForwardingDevice to the FlowRule
 	 */
-	public void deleteFlowRuleUsingMatchID(HasFlowRule hasFlowRule) {
-		var forwardingDevice = hasFlowRule.forwardingDevice();
-		var flowMatch = hasFlowRule.flowRule();
-		var queryTemplate = String.format("MATCH (fd:%s {nodeID: $fdID})\n", forwardingDevice.label()) +
-				String.format("MATCH (fm:%s {nodeID: $fmID})\n", flowMatch.label()) +
-				String.format(
-						"MATCH (fd)-[r:%s {priority: $priority}]->()->[:HasMatch]->(fm)\n",
-						hasFlowRule.type())
-				+
-				String.format("DELETE r");
-
+	public void deleteFlowRuleUsingFlowRuleID(Map<String, Object> params) {
+		var queryTemplate = "MATCH ()-[r:HasFlowRule {relationID: $HasFlowRuleRelationID}]->() DELETE r";
 		try (Transaction tx = this.graphDB.beginTx()) {
-			tx.execute(queryTemplate, Map.of("relationID", hasFlowRule.relationID(),
-					"priority", hasFlowRule.priority(),
-					"fdID", forwardingDevice.nodeID(),
-					"fmID", flowMatch.nodeID()));
+			tx.execute(queryTemplate, params);
 			tx.commit();
 		}
-	}
-
-	/**
-	 * Deletes the {@link FlowRule} from the the given {@link ForwardingDevice}.
-	 * This function does not delete the FlowRule Node instead deletes the
-	 * HasFlowRule relation from the ForwardingDevice to the FlowRule
-	 */
-	public void deleteFlowRuleUsingFlowRuleID(HasFlowRule hasFlowRule) {
-		var queryTemplate = String.format(
-				"MATCH ()-[r:%s {relationID: $relationID, priority: $priority}]->(fr)\n",
-				hasFlowRule.type())
-				+
-				String.format("DELETE r");
-
-		try (Transaction tx = this.graphDB.beginTx()) {
-			tx.execute(queryTemplate, Map.of("relationID", hasFlowRule.relationID(),
-					"priority", hasFlowRule.priority()));
-			tx.commit();
-		} catch (Exception e) {
-			this.logger.error("Cannot delete HasFlowRule relation", e);
-		}
-	}
-
-	/**
-	 * Creates HasFlowMatch and HasFlowAction relations
-	 */
-	public void createFlowRule(FlowRule flowRule, FlowMatch flowMatch, FlowAction flowAction) {
-		String queryTemplate = String.format("MATCH (fr:%s {nodeID: $frID})\n", flowRule.label()) +
-				String.format("MATCH (fm:%s {nodeID: $fmID})\n", flowMatch.label()) +
-				String.format("MATCH (fa:%s {nodeID: $faID})\n", flowAction.label()) +
-				String.format("MERGE (fr)-[:HasFlowMatch]->(fm)\n") +
-				String.format("MERGE (fr)-[:HasFlowAction]->(fa)");
-
-		try (Transaction tx = this.graphDB.beginTx()) {
-			tx.execute(queryTemplate, Map.of("frID", flowRule.nodeID(),
-					"fmID", flowMatch.nodeID(),
-					"faID", flowAction.nodeID()));
-			tx.commit();
-		} catch (Exception e) {
-			this.logger.error("Cannot create HasFlowMatch and HasFlowAction relation");
-		}
-	}
-
-	/**
-	 * Creates a {@link MatchType} node and adds relation beteween {@link FlowMatch}
-	 * node and the newly created node
-	 */
-	public void createMatchType(MatchType matchType, FlowMatch flowMatch) {
-		String queryTemplate = String.format("MATCH (fm:%s {nodeID: $fmID})\n", flowMatch.label())
-				+ String.format(
-						"MERGE (mt:%s {nodeID: $mtID, matchField: $matchField, matchValue: $matchValue})\n",
-						matchType.label())
-				+
-				String.format("MERGE (fm)-[:HasMatchType]->(mt)");
-
-		try (Transaction tx = this.graphDB.beginTx()) {
-			tx.execute(queryTemplate, Map.of("mtID", matchType.nodeID(),
-					"fmID", flowMatch.nodeID(),
-					"matchField", matchType.matchField(),
-					"matchValue", matchType.matchValue()));
-			tx.commit();
-		} catch (Exception e) {
-			this.logger.error("Cannot create match type", e);
-		}
-	}
-
-	/**
-	 * Creates a {@link ActionType} node and adds relation beteween
-	 * {@link FlowAction} node and the newly created node
-	 */
-	public void createActionType(ActionType actionType, int order, FlowAction flowAction) {
-		String queryTemplate = String.format("MATCH (fa:%s {nodeID: $faID})\n", flowAction.label())
-				+ String.format(
-						"MERGE (at:%s {nodeID: $atID, actionAttribute: $actionAttribute, actionType: $actionType})\n",
-						actionType.label())
-				+
-				String.format("MERGE (fa)-[:HasActionType {order: $order}]->(at)");
-		try (Transaction tx = this.graphDB.beginTx()) {
-			tx.execute(queryTemplate, Map.of("atID", actionType.nodeID(),
-					"faID", flowAction.nodeID(),
-					"actionAttribute", actionType.actionAttribute(),
-					"actionType", actionType.actionType(),
-					"order", order));
-			tx.commit();
-		} catch (Exception e) {
-			this.logger.error("Cannot create action type", e);
-		}
-
 	}
 
 	/**
@@ -203,14 +103,11 @@ public abstract class GraphQuery {
 	 * does not exist
 	 */
 	public void createLink(ConnectedTo link) {
-		var src = link.srcDevice();
-		var dst = link.dstDevice();
-		// NOTE: Change in new impl, currenly when using different queuces for each
-		// forwarding device, could cause dst node to not exist
-		var queryTemplate = String.format("MATCH (src:%s {nodeID: $srcNodeID})\n", src.label()) +
-				String.format("MERGE (dst:%s {nodeID: $dstNodeID})\n", dst.label()) +
-				String.format("MERGE (src)-[:%s {relationID: $relationID, src_port: $src_port, dst_port: $dst_port}]->(dst)",
-						link.type());
+		HashKGNode src = link.srcDevice();
+		HashKGNode dst = link.dstDevice();
+		var queryTemplate = "MATCH (src:ForwardingDevice {nodeID: $srcNodeID})\n" +
+				"MATCH (dst:ForwardingDevice {nodeID: $dstNodeID})\n" +
+				"MERGE (src)-[:ConnectedTo {relationID: $relationID, src_port: $src_port, dst_port: $dst_port}]->(dst)";
 
 		try (Transaction tx = this.graphDB.beginTx()) {
 			tx.execute(queryTemplate, Map.of(
@@ -232,10 +129,10 @@ public abstract class GraphQuery {
 	public void deleteLink(ConnectedTo link) {
 		var src = link.srcDevice();
 		var dst = link.dstDevice();
-		var queryTemplate = String.format("MATCH (src:%s {nodeID: $srcNodeID})\n", src.label()) +
-				String.format("MATCH (dst:%s {nodeID: $dstNodeID})\n", dst.label()) +
-				String.format("MATCH (src)-[r:%s {relationID: $relationID}]->(dst)\n", link.type()) +
-				String.format("DELETE r");
+		var queryTemplate = "MATCH (src:ForwardingDevice {nodeID: $srcNodeID})\n" +
+				"MATCH (dst:ForwardingDevice {nodeID: $dstNodeID})\n" +
+				"MATCH (src)-[r:ConnectedTo {relationID: $relationID}]->(dst)\n" +
+				"DELETE r";
 
 		try (Transaction tx = this.graphDB.beginTx()) {
 			tx.execute(queryTemplate, Map.of(
@@ -254,11 +151,10 @@ public abstract class GraphQuery {
 	public void createHostLink(ConnectedTo hostLink, ConnectedTo fdLink) {
 		var host = hostLink.srcDevice();
 		var forwardingDevice = hostLink.dstDevice();
-		var queryTemplate = String.format("MATCH (fd:%s {nodeID: $fdID})\n", forwardingDevice.label()) +
-				String.format("MERGE (h:%s {nodeID: $hID})\n", host.label()) +
-				String.format("MERGE (fd)-[:ConnectedTo {src_port: $src_port, relationID: $srcRelID}]->(h)\n")
-				+
-				String.format("MERGE (h)-[:ConnectedTo {dst_port: $dst_port, relationID: $dstRelID}]->(fd)\n");
+		var queryTemplate = "MATCH (fd:ForwardingDevice {nodeID: $fdID})\n" +
+				"MERGE (h:Host {nodeID: $hID})\n" +
+				"MERGE (fd)-[:ConnectedTo {src_port: $src_port, relationID: $srcRelID}]->(h)\n" +
+				"MERGE (h)-[:ConnectedTo {dst_port: $dst_port, relationID: $dstRelID}]->(fd)\n";
 		try (Transaction tx = this.graphDB.beginTx()) {
 			tx.execute(queryTemplate, Map.of("fdID", forwardingDevice.nodeID(),
 					"hID", host.nodeID(),

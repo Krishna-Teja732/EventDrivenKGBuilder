@@ -21,7 +21,6 @@ public class CreateHostEvent extends Event {
 		var host = new Host(hostDTO.mac_address(), hostDTO.port().port_no());
 		var hostLink = new ConnectedTo(host, -1L, forwardingDevice, host.forwardingDevicePort());
 		var fdLink = new ConnectedTo(forwardingDevice, host.forwardingDevicePort(), host, -1L);
-		graphQueryHelper.createGraphNode(host);
 		graphQueryHelper.createHostLink(hostLink, fdLink);
 	}
 }

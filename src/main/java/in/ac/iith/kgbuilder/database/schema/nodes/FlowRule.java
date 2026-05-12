@@ -1,31 +1,20 @@
 package in.ac.iith.kgbuilder.database.schema.nodes;
 
+import java.util.Map;
+
 import org.apache.commons.codec.digest.DigestUtils;
-import org.neo4j.graphdb.Label;
 
 public class FlowRule extends HashKGNode {
 
-	private final FlowMatch flowMatch;
-
-	private final FlowAction flowAction;
-
-	public FlowRule(FlowMatch flowMatch, FlowAction flowAction) {
-		super(DigestUtils.sha256Hex(flowMatch.nodeID() + ":" + flowAction.nodeID()),
-				Label.label(FlowRule.class.getSimpleName()));
-		this.flowMatch = flowMatch;
-		this.flowAction = flowAction;
+	private FlowRule() {
 	}
 
-	public FlowMatch flowMatch() {
-		return this.flowMatch;
-	}
-
-	public FlowAction flowAction() {
-		return this.flowAction;
+	public static String buildNodeID(String flowMatchID, String flowActionID) {
+		return DigestUtils.sha256Hex(flowMatchID + ":" + flowActionID);
 	}
 
 	@Override
 	public String toString() {
-		return String.format("FlowRule[nodeID: %s, %s, %s]", this.nodeID, flowMatch, flowAction);
+		return String.format("FlowRule[%s]", props);
 	}
 }

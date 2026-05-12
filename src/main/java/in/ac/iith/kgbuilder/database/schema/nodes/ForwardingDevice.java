@@ -5,7 +5,7 @@ import org.neo4j.graphdb.Label;
 public class ForwardingDevice extends HashKGNode {
 
 	public ForwardingDevice(String nodeID) {
-		super(nodeID, Label.label(ForwardingDevice.class.getSimpleName()));
+		super(nodeID);
 	}
 
 	@Override

@@ -8,34 +8,11 @@ import in.ac.iith.kgbuilder.database.schema.nodes.ForwardingDevice;
 
 public class HasFlowRule extends HashKGRelation {
 
-	private ForwardingDevice forwardingDevice;
-
-	private int priority;
-
-	private FlowRule flowRule;
-
-	public HasFlowRule(int priority, FlowRule flowRule, ForwardingDevice forwardingDevice) {
-		super(DigestUtils.sha256Hex(flowRule.nodeID() + ":" + forwardingDevice.nodeID()),
-				RelationshipType.withName(HasFlowRule.class.getSimpleName()));
-		this.forwardingDevice = forwardingDevice;
-		this.priority = priority;
-		this.flowRule = flowRule;
+	private HasFlowRule() {
 	}
 
-	public FlowRule flowRule() {
-		return flowRule;
+	public static String buildRelationID(String flowRuleID, String forwardingDeviceID) {
+		return DigestUtils.sha256Hex(flowRuleID + ":" + forwardingDeviceID);
 	}
 
-	public int priority() {
-		return priority;
-	}
-
-	public ForwardingDevice forwardingDevice() {
-		return forwardingDevice;
-	}
-
-	@Override
-	public String toString() {
-		return String.format("HasFlowRule[priority: %d, %s]", this.priority, this.flowRule);
-	}
 }

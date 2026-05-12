@@ -1,25 +1,24 @@
 package in.ac.iith.kgbuilder.database.schema.nodes;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
-import org.neo4j.graphdb.Label;
 
 public class HashKGNode {
 
-	protected final String nodeID;
+	protected String nodeID;
 
-	protected final Label label;
+	protected Map<String, Object> props;
 
-	public HashKGNode(String nodeID, Label label) {
+	protected HashKGNode() {
+	}
+
+	public HashKGNode(String nodeID) {
 		this.nodeID = nodeID;
-		this.label = label;
 	}
 
 	public String nodeID() {
 		return this.nodeID;
-	}
-
-	public Label label() {
-		return this.label;
 	}
 
 	@Override
@@ -33,5 +32,9 @@ public class HashKGNode {
 	@Override
 	public int hashCode() {
 		return Objects.hashCode(this.nodeID);
+	}
+
+	public Map<String, Object> toMap() {
+		return props;
 	}
 }

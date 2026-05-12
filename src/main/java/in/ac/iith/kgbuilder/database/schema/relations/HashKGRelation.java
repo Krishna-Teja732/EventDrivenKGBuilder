@@ -5,21 +5,17 @@ import org.neo4j.graphdb.RelationshipType;
 
 public class HashKGRelation {
 
-	protected final String relationID;
+	protected String relationID;
 
-	protected final RelationshipType type;
+	protected HashKGRelation() {
+	}
 
 	public HashKGRelation(String relationID, RelationshipType type) {
 		this.relationID = relationID;
-		this.type = type;
 	}
 
 	public String relationID() {
 		return this.relationID;
-	}
-
-	public RelationshipType type() {
-		return this.type;
 	}
 
 	@Override

@@ -13,7 +13,7 @@ public class DeleteFlowRuleEvent extends FlowRuleEvent {
 
 	@Override
 	public void run() {
-		graphQueryHelper.deleteFlowRuleUsingFlowRuleID(this.mapToFlowRule());
+		graphQueryHelper.deleteFlowRuleUsingFlowRuleID(mapToFlowRule());
 	}
 
 }

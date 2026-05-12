@@ -14,7 +14,7 @@ public class DeleteForwardingDeviceEvent extends Event {
 
 	@Override
 	public void run() {
-		graphQueryHelper.deleteNode(this.forwardingDevice);
+		graphQueryHelper.deleteFowardingDevice(forwardingDevice);
 	}
 
 }

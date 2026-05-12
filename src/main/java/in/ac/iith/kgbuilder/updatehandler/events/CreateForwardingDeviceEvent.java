@@ -13,6 +13,6 @@ public class CreateForwardingDeviceEvent extends Event {
 
 	@Override
 	public void run() {
-		graphQueryHelper.createGraphNode(forwardingDevice);
+		graphQueryHelper.createForwardingDevice(forwardingDevice);
 	}
 }
