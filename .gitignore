@@ -1,6 +1,7 @@
 .gradle
 **/run
 **/build
+**/__pycache__
 /scripts/plots/*
 /scripts/metrics/*
 !gradle/wrapper/gradle-wrapper.jar

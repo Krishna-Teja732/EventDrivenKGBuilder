@@ -29,8 +29,9 @@ public class GraphQueryHelper extends GraphQuery {
 			@Value("${neo4j.auth.username:neo4j}") String username,
 			@Value("${neo4j.auth.password:defaultGraphDB}") String password,
 			@Value("${neo4j.reset:true}") boolean resetDatabaseOnStartup,
-			@Value("${neo4j.transactions.max:5000}") int maxTransactions,
-			@Value("${neo4j.pagecache:25}") long pageCache) throws IOException {
+			@Value("${event.concurrent.max:1000}") int maxTransactions,
+			@Value("${neo4j.pagecache:20}") long pageCache,
+			@Value("${neo4j.heap:10}") long heap) throws IOException {
 		Path dataDirPath = Path.of(dataDir);
 		if (!dataDirPath.isAbsolute()) {
 			dataDirPath = dataDirPath.toAbsolutePath();
@@ -47,6 +48,8 @@ public class GraphQueryHelper extends GraphQuery {
 				.setConfig(GraphDatabaseSettings.pagecache_direct_io, true)
 				.setConfig(GraphDatabaseSettings.pagecache_async_io, true)
 				.setConfig(GraphDatabaseSettings.dense_node_threshold, 1)
+				.setConfig(GraphDatabaseSettings.memory_transaction_database_max_size,
+						heap * 1000L * 1000L * 1000L)
 				.setConfig(BoltConnector.enabled, boltEnabled)
 				.setConfig(BoltConnector.listen_address, new SocketAddress("localhost", 7687))
 				.build();

@@ -1,6 +1,5 @@
 package in.ac.iith.kgbuilder.database.schema.nodes;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 

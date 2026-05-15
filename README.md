@@ -9,7 +9,10 @@
 - The application uses Neo4j database. Make sure a database is up and running. The neo4j database config is present in the application.properties file 
 - Run application 
 ```sh
-./gradlew clean bootJar && chrt -f 98 java -jar ./build/libs/kgbuilder-0.0.1-SNAPSHOT.jar 
+./gradlew clean bootJar && \
+    nice -n -19 \
+    java -Xmx10g \
+    -jar ./build/libs/kgbuilder-0.0.1-SNAPSHOT.jar
 ```
 
 ### Check Graph in neo4j
@@ -66,6 +69,5 @@
 - [x] Modify tests
 - [x] Config server 
 - [x] Test prio effects 
+- [x] Migrate to virtual threads per event
 - [ ] Rand id migrate
-- [ ] Migrate to virtual threads per event
-- [ ] Ryu 5 tuple 

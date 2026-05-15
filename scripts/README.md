@@ -5,7 +5,7 @@
 ### 1. send\_requests.py
 - Usage
 ```
-simulate_requests [-h] [-rlim RLIM] requests_file
+python send_requests.py [-h] [-rlim RLIM] requests_file
 ```
 - Send events at given event rate to the KG builder 
 - rlim argument is used to fix the max event per second(ev/s) sent to the kgbuilder
@@ -18,7 +18,7 @@ simulate_requests [-h] [-rlim RLIM] requests_file
 ### 2. run\_tests.py
 - Usage
 ```sh
-sudo chrt -r 98 $(which python) ./run_tests.py
+nice -n -20 python ./run_tests.py
 ```
 - Send events for all topologies and for all flow tulpes
 - The metrics generated will be stored in csv files of the format "[<metrics-file>]_[<topolgy>][<flow_tuple>]_[<event-rate>].csv"

@@ -24,6 +24,7 @@ dependencies {
 	implementation ('org.neo4j:neo4j:2026.04.0') {
 		exclude group: 'org.neo4j', module: 'neo4j-slf4j-provider'
 	}
+	implementation 'org.jctools:jctools-core:4.0.6'
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }

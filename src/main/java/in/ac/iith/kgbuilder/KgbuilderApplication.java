@@ -3,9 +3,8 @@ package in.ac.iith.kgbuilder;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.time.Duration;
+import java.util.concurrent.Semaphore;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,6 +12,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.retry.RetryPolicy;
+import org.springframework.core.retry.RetryTemplate;
+import org.neo4j.kernel.DeadlockDetectedException;
 
 import in.ac.iith.kgbuilder.utils.AsynchronousFileWriter;
 
@@ -22,6 +24,8 @@ public class KgbuilderApplication {
 	private static Logger logger = LoggerFactory.getLogger(KgbuilderApplication.class);
 
 	public static void main(String[] args) {
+		System.setProperty("java.util.concurrent.ForkJoinPool.common.threadFactory",
+				"in.ac.iith.kgbuilder.utils.CustomThreadFactory");
 		SpringApplication.run(KgbuilderApplication.class, args);
 	}
 
@@ -49,8 +53,27 @@ public class KgbuilderApplication {
 		return writer;
 	}
 
-	@Bean(name = "push-events-vthread-executor")
-	public ExecutorService virtualThreadExecutor() {
-		return Executors.newVirtualThreadPerTaskExecutor();
+	@Bean
+	public RetryTemplate retryTemplate(
+			@Value("${event.retry.maxtries}") int maxtries,
+			@Value("${event.retry.delay}") int delay,
+			@Value("${event.retry.jitter}") int jitter,
+			@Value("${event.retry.multiplier}") float multiplier,
+			@Value("${event.retry.maxdelay}") int maxdelay) {
+
+		return new RetryTemplate(
+				RetryPolicy.builder()
+						.predicate((exception) -> exception instanceof DeadlockDetectedException)
+						.maxRetries(maxtries)
+						.delay(Duration.ofMillis(delay))
+						.jitter(Duration.ofMillis(jitter))
+						.multiplier(multiplier)
+						.maxDelay(Duration.ofMillis(maxdelay))
+						.build());
+	}
+
+	@Bean(name = "maxConcurrentEvents")
+	public Semaphore maxConcurrentEvents(@Value("${event.concurrent.max}") int value) {
+		return new Semaphore(value, true);
 	}
 }

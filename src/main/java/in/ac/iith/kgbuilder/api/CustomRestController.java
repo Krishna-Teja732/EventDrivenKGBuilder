@@ -1,13 +1,16 @@
 package in.ac.iith.kgbuilder.api;
 
-import java.time.Instant;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.concurrent.Semaphore;
+
+import org.jctools.maps.NonBlockingHashMap;
 import org.springframework.http.ResponseEntity;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.retry.RetryTemplate;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -19,46 +22,58 @@ import in.ac.iith.kgbuilder.api.dto.link.HostDTO;
 import in.ac.iith.kgbuilder.api.dto.link.LinkDTO;
 import in.ac.iith.kgbuilder.api.dto.flowrule.FlowRuleDTO;
 import in.ac.iith.kgbuilder.database.GraphQueryHelper;
-import in.ac.iith.kgbuilder.updatehandler.EventExecutionHandler;
-import in.ac.iith.kgbuilder.updatehandler.EventScheduler;
-import in.ac.iith.kgbuilder.updatehandler.events.*;
+import in.ac.iith.kgbuilder.events.*;
 import in.ac.iith.kgbuilder.utils.AsynchronousFileWriter;
-
-import in.ac.iith.kgbuilder.database.schema.nodes.*;
+import in.ac.iith.kgbuilder.utils.EventExecutionHandler;
 
 @RestController
 @RequestMapping("/openflow13")
 public class CustomRestController {
 
 	@Autowired
-	private EventScheduler eventScheduler;
-
-	@Autowired
-	private EventExecutionHandler eventExecutionHandler;
-
-	@Autowired
 	private GraphQueryHelper graphQueryHelper;
 
 	@Autowired
-	@Qualifier("eventInfoFile")
-	private AsynchronousFileWriter eventInfoFile;
+	private RetryTemplate retryTemplate;
 
 	@Value("${event.debug:false}")
 	private boolean debugEnabled;
 
-	private Logger logger = LoggerFactory.getLogger(this.getClass());
+	@Autowired
+	@Qualifier("eventInfoFile")
+	private AsynchronousFileWriter eventInfoWriter;
+
+	@Autowired
+	@Qualifier("eventMetricsFile")
+	private AsynchronousFileWriter eventMetricsWriter;
+
+	@Autowired
+	@Qualifier("maxConcurrentEvents")
+	private Semaphore maxConecurrentEvents;
+
+	private final Logger logger = LoggerFactory.getLogger(this.getClass());
+
+	private final NonBlockingHashMap<String, EventExecutionHandler> eventHandlers = new NonBlockingHashMap<>();
 
 	@PostMapping("/{forwardingDeviceID}")
 	private ResponseEntity createForwardingDevice(@PathVariable String forwardingDeviceID) {
-		Event event = new CreateForwardingDeviceEvent(forwardingDeviceID, graphQueryHelper);
-		eventScheduler.createEventQueue(forwardingDeviceID);
-		eventExecutionHandler.createNewThread();
+		Event event = new CreateForwardingDeviceEvent(forwardingDeviceID,
+				graphQueryHelper,
+				retryTemplate,
+				debugEnabled,
+				eventMetricsWriter,
+				eventInfoWriter);
 		return pushEventHelper(event, forwardingDeviceID);
 	}
 
 	@DeleteMapping("/{forwardingDeviceID}")
 	private ResponseEntity deleteForwardingDeivce(@PathVariable String forwardingDeviceID) {
-		Event event = new DeleteForwardingDeviceEvent(forwardingDeviceID, graphQueryHelper);
+		Event event = new DeleteForwardingDeviceEvent(forwardingDeviceID,
+				graphQueryHelper,
+				retryTemplate,
+				debugEnabled,
+				eventMetricsWriter,
+				eventInfoWriter);
 		return pushEventHelper(event, forwardingDeviceID);
 	}
 
@@ -66,7 +81,13 @@ public class CustomRestController {
 	private ResponseEntity createFlowRule(
 			@PathVariable String forwardingDeviceID,
 			@RequestBody FlowRuleDTO flowRuleDTO) {
-		Event event = new CreateFlowRuleEvent(forwardingDeviceID, flowRuleDTO, graphQueryHelper);
+		Event event = new CreateFlowRuleEvent(forwardingDeviceID,
+				flowRuleDTO,
+				graphQueryHelper,
+				retryTemplate,
+				debugEnabled,
+				eventMetricsWriter,
+				eventInfoWriter);
 		return pushEventHelper(event, forwardingDeviceID);
 	}
 
@@ -74,41 +95,53 @@ public class CustomRestController {
 	private ResponseEntity deleteFlowRule(
 			@PathVariable String forwardingDeviceID,
 			@RequestBody FlowRuleDTO flowRuleDTO) {
-		Event event = new DeleteFlowRuleEvent(forwardingDeviceID, flowRuleDTO, graphQueryHelper);
+		Event event = new DeleteFlowRuleEvent(forwardingDeviceID,
+				flowRuleDTO,
+				graphQueryHelper,
+				retryTemplate,
+				debugEnabled,
+				eventMetricsWriter,
+				eventInfoWriter);
 		return pushEventHelper(event, forwardingDeviceID);
 	}
 
 	@PostMapping("/links")
 	private ResponseEntity createLink(@RequestBody LinkDTO linkDTO) {
-		Event event = new CreateLinkEvent(linkDTO, graphQueryHelper);
+		Event event = new CreateLinkEvent(linkDTO,
+				graphQueryHelper,
+				retryTemplate,
+				debugEnabled,
+				eventMetricsWriter,
+				eventInfoWriter);
 		return pushEventHelper(event, linkDTO.src_port().forwardingDeviceID());
 	}
 
 	@DeleteMapping("/links")
 	private ResponseEntity deleteLink(@RequestBody LinkDTO linkDTO) {
-		Event event = new DeleteLinkEvent(linkDTO, graphQueryHelper);
+		Event event = new DeleteLinkEvent(linkDTO,
+				graphQueryHelper,
+				retryTemplate,
+				debugEnabled,
+				eventMetricsWriter,
+				eventInfoWriter);
 		return pushEventHelper(event, linkDTO.src_port().forwardingDeviceID());
 	}
 
 	@PostMapping("/hosts")
 	private ResponseEntity createHost(@RequestBody HostDTO hostDTO) {
-		Event event = new CreateHostEvent(hostDTO, graphQueryHelper);
+		Event event = new CreateHostEvent(hostDTO,
+				graphQueryHelper,
+				retryTemplate,
+				debugEnabled,
+				eventMetricsWriter,
+				eventInfoWriter);
 		return pushEventHelper(event, hostDTO.port().forwardingDeviceID());
 	}
 
-	private ResponseEntity pushEventHelper(Event event, String forwardingDeivceID) {
-		try {
-			eventScheduler.pushEventAsync(forwardingDeivceID, event);
-		} catch (NullPointerException exception) {
-			this.logger.warn("Event queue does not exist", exception);
-			return ResponseEntity.badRequest()
-					.body(String.format("ForwardingDevice with ID {} not created",
-							forwardingDeivceID));
-		}
-		if (debugEnabled) {
-			eventInfoFile.write(String.format("%s,%s,%s,%s\n", Instant.now(), event.getEventID(),
-					event.getClass().getSimpleName(), "Queued"));
-		}
+	private ResponseEntity pushEventHelper(Event event, String forwardingDeviceID) {
+		var eventHandler = eventHandlers.computeIfAbsent(forwardingDeviceID,
+				(key) -> new EventExecutionHandler(key, maxConecurrentEvents));
+		eventHandler.pushEvent(event);
 		return ResponseEntity.ok().build();
 	}
 }

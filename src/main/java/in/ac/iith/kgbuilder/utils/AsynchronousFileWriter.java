@@ -5,21 +5,18 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.concurrent.locks.Condition;
-import java.util.concurrent.locks.ReentrantLock;
+import java.util.concurrent.Semaphore;
+
+import org.jctools.queues.MpscLinkedQueue;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class AsynchronousFileWriter extends Thread {
 
-	private final LinkedList<String> logsList = new LinkedList<>();
+	private final MpscLinkedQueue<String> logsList = new MpscLinkedQueue<>();
 
-	private final ReentrantLock lock = new ReentrantLock();
-
-	private final Condition nonEmptyLogs = this.lock.newCondition();
+	private final Semaphore numberOfLogs = new Semaphore(0, true);
 
 	private final Logger logger = LoggerFactory.getLogger(this.getClass());
 
@@ -42,47 +39,25 @@ public class AsynchronousFileWriter extends Thread {
 	}
 
 	public void write(String message) {
-		lock.lock();
-		try {
-			logsList.add(message);
-			nonEmptyLogs.signal();
-
-		} finally {
-			lock.unlock();
-		}
-	}
-
-	public void write(List<String> messages) {
-		lock.lock();
-		try {
-			logsList.addAll(messages);
-			nonEmptyLogs.signal();
-
-		} finally {
-			lock.unlock();
-		}
+		logsList.add(message);
+		numberOfLogs.release();
 	}
 
 	@Override
 	public void run() {
 		while (true) {
-			lock.lock();
-			String message;
 			try {
-				while (logsList.isEmpty()) {
-					nonEmptyLogs.await();
-				}
-				message = logsList.removeLast();
-			} catch (InterruptedException e) {
-				logger.error("Cannot write debug logs to file", e);
-				break;
-			} finally {
-				lock.unlock();
-			}
-			try {
+				numberOfLogs.acquire();
+				String message = logsList.poll();
 				fileWriter.write(message);
+			} catch (InterruptedException e) {
+				logger.error("Stopping Log writer thread", e);
+				break;
+			} catch (IOException e) {
+				logger.error("Cannot write debug logs", e);
+				break;
 			} catch (Exception e) {
-				logger.error("Cannot write debug logs to file", e);
+				logger.error("Uncaugth exception in log writer", e);
 				break;
 			}
 		}

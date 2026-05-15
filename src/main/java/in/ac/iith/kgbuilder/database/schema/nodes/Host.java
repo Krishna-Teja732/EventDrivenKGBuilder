@@ -2,8 +2,6 @@ package in.ac.iith.kgbuilder.database.schema.nodes;
 
 import java.util.Map;
 
-import org.neo4j.graphdb.Label;
-
 public class Host extends HashKGNode {
 
 	public Host(String nodeID, Long forwardingDevicePort) {

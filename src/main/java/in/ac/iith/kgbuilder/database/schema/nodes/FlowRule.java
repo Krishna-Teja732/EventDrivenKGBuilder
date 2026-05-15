@@ -1,7 +1,5 @@
 package in.ac.iith.kgbuilder.database.schema.nodes;
 
-import java.util.Map;
-
 import org.apache.commons.codec.digest.DigestUtils;
 
 public class FlowRule extends HashKGNode {

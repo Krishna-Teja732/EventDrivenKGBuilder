@@ -1,16 +1,16 @@
 package in.ac.iith.kgbuilder.database;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import in.ac.iith.kgbuilder.database.schema.nodes.*;
-import in.ac.iith.kgbuilder.database.schema.relations.ConnectedTo;
-
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.neo4j.dbms.api.DatabaseManagementService;
 import org.neo4j.graphdb.GraphDatabaseService;
 import org.neo4j.graphdb.Transaction;
+import org.neo4j.graphdb.TransientFailureException;
+
+import in.ac.iith.kgbuilder.database.schema.nodes.*;
+import in.ac.iith.kgbuilder.database.schema.relations.ConnectedTo;
 
 public abstract class GraphQuery {
 
@@ -36,8 +36,6 @@ public abstract class GraphQuery {
 			tx.execute("MERGE (:ForwardingDevice {nodeID: $nodeID})",
 					Map.of("nodeID", forwardingDevice.nodeID()));
 			tx.commit();
-		} catch (Exception e) {
-			this.logger.error("Cannot Create Node", e);
 		}
 	}
 
@@ -49,8 +47,6 @@ public abstract class GraphQuery {
 			tx.execute("MATCH (n:ForwardingDevice {nodeID: $nodeID}) DETACH DELETE n",
 					Map.of("nodeID", forwardingDevice.nodeID()));
 			tx.commit();
-		} catch (Exception e) {
-			this.logger.error("Cannot Delete node", e);
 		}
 	}
 
@@ -58,7 +54,8 @@ public abstract class GraphQuery {
 	 * Creates all nodes representing a flow rule and add it to the forwarding
 	 * device.
 	 */
-	public void createFlowRule(Map<String, Object> params) {
+	public void createFlowRule(Map<String, Object> params)
+			throws TransientFailureException {
 		String queryTemplate = "WITH $MatchType as MatchType, $ActionType as ActionType\n" +
 				"MATCH (fd:ForwardingDevice {nodeID: $ForwardingDeviceNodeID})\n" +
 				"MERGE (fr:FlowRule {nodeID: $FlowRuleNodeID})\n" +
@@ -78,8 +75,6 @@ public abstract class GraphQuery {
 		try (Transaction tx = this.graphDB.beginTx()) {
 			tx.execute(queryTemplate, params);
 			tx.commit();
-		} catch (Exception e) {
-			this.logger.error("Cannot Create Flow rule", e);
 		}
 	}
 
@@ -88,7 +83,7 @@ public abstract class GraphQuery {
 	 * This function does not delete the FlowRule Node instead deletes the
 	 * HasFlowRule relation from the ForwardingDevice to the FlowRule
 	 */
-	public void deleteFlowRuleUsingFlowRuleID(Map<String, Object> params) {
+	public void deleteFlowRuleUsingFlowRuleID(Map<String, Object> params) throws TransientFailureException {
 		var queryTemplate = "MATCH ()-[r:HasFlowRule {relationID: $HasFlowRuleRelationID}]->() DELETE r";
 		try (Transaction tx = this.graphDB.beginTx()) {
 			tx.execute(queryTemplate, params);
@@ -117,8 +112,6 @@ public abstract class GraphQuery {
 					"src_port", link.src_port(),
 					"dst_port", link.dst_port()));
 			tx.commit();
-		} catch (Exception e) {
-			this.logger.error("Cannot create ConnectedTo relation", e);
 		}
 	}
 
@@ -140,8 +133,6 @@ public abstract class GraphQuery {
 					"dstNodeID", dst.nodeID(),
 					"relationID", link.relationID()));
 			tx.commit();
-		} catch (Exception e) {
-			this.logger.error("Cannot delete ConnectedTo relation", e);
 		}
 	}
 
@@ -162,10 +153,7 @@ public abstract class GraphQuery {
 					"srcRelID", fdLink.relationID(),
 					"dst_port", hostLink.dst_port(),
 					"dstRelID", hostLink.relationID()));
-
 			tx.commit();
-		} catch (Exception e) {
-			this.logger.error("Cannot create Connected to relation for host", e);
 		}
 	}
 
