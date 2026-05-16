@@ -24,8 +24,6 @@ public class KgbuilderApplication {
 	private static Logger logger = LoggerFactory.getLogger(KgbuilderApplication.class);
 
 	public static void main(String[] args) {
-		System.setProperty("java.util.concurrent.ForkJoinPool.common.threadFactory",
-				"in.ac.iith.kgbuilder.utils.CustomThreadFactory");
 		SpringApplication.run(KgbuilderApplication.class, args);
 	}
 

@@ -10,7 +10,7 @@
 - Run application 
 ```sh
 ./gradlew clean bootJar && \
-    nice -n -19 \
+    chrt -f 96 \
     java -Xmx10g \
     -jar ./build/libs/kgbuilder-0.0.1-SNAPSHOT.jar
 ```

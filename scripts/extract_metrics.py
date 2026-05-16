@@ -29,10 +29,10 @@ def init_arg_parse() -> argparse.ArgumentParser:
         prog="Extract Event Processing Time, Queuing delay and Execution Time for raw data",
         description="Extract event metrics for different event rates for raw data and write it to csv file",
     )
-    parser.add_argument("approach")
+    parser.add_argument("approach", choices=["id", "no_id"])
     parser.add_argument("output_file")
     parser.add_argument("-metrics_dir", default="metrics")
-    parser.add_argument("-min_ev_rate", default=300)
+    parser.add_argument("-min_ev_rate", default=600)
     parser.add_argument("-max_ev_rate", default=1000)
     parser.add_argument("-step_ev_rate", default=100)
 
@@ -91,9 +91,6 @@ if __name__ == "__main__":
     max_rate = int(args.max_ev_rate)
     step = int(args.step_ev_rate)
     approach = args.approach
-    if approach not in APPROACH.keys():
-        print("Approach can take one of the following values: {id, no_id}")
-        exit(1)
     inp_file_modifier = f"_{approach}"
 
     if not os.path.isfile(output_file):

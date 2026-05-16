@@ -6,26 +6,8 @@ import numpy as np
 from time import sleep
 from pathlib import Path
 from subprocess import Popen, run
-
-import send_requests
-
-EXPERIMENTS = [
-    "ktree10ecmpv1",
-    "ktree10ecmpv2",
-    "ktree10ecmpv3",
-    "ktree12ecmpv1",
-    "ktree12ecmpv2",
-    "ktree12ecmpv3",
-]
-
-
-CUR_DIR = Path(os.path.realpath(__file__)).parent.absolute()
-KGBUILDER_PATH = CUR_DIR.parent.joinpath(
-    "build", "libs", "kgbuilder-0.0.1-SNAPSHOT.jar"
-).absolute()
-
-print(f"Script Dir: {CUR_DIR}")
-print(f"KGBuilder Dir: {KGBUILDER_PATH}")
+from extract_metrics import FLOW_TUPLE, TOPOLOGY
+from send_requests import main as send_requests_helper
 
 
 def wait(seconds: int):
@@ -35,13 +17,23 @@ def wait(seconds: int):
     print()
 
 
-def do_exp(name, rate, count, pagecache, heap):
+def do_exp(name, rate, count, pagecache, heap, approach):
+    CUR_DIR = Path(os.path.realpath(__file__)).parent.absolute()
+    KGBUILDER_PATH = CUR_DIR.parent.joinpath(
+        "build", "libs", "kgbuilder-0.0.1-SNAPSHOT.jar"
+    ).absolute()
+
+    print(f"Script Dir: {CUR_DIR}")
+    print(f"KGBuilder Dir: {KGBUILDER_PATH}")
 
     for iteration in range(1, count + 1):
         print(f"\n----------------Starting KG Builder pid----------------\n")
         kgbuilder_proc = psutil.Process(
             Popen(
                 [
+                    "chrt",
+                    "-f",
+                    "96",
                     "java",
                     f"-Xmx{heap}g",
                     "-jar",
@@ -52,13 +44,12 @@ def do_exp(name, rate, count, pagecache, heap):
                 ]
             ).pid
         )
-        kgbuilder_proc.nice(-19)
         wait(30)
 
         print(
             f"\n----------------Sending KG events {name}: Iteration {iteration}/{count}, rate: {rate} ----------------\n"
         )
-        send_requests.main(name, rate, True)
+        send_requests_helper(name, rate, True, None)
 
         print(f"\n----------------Waiting for KG Builder to complete----------------\n")
         idle_count = 0
@@ -74,16 +65,17 @@ def do_exp(name, rate, count, pagecache, heap):
         kgbuilder_proc.send_signal(signal.SIGINT)
         wait(30)
 
-    for file in ["event_metrics", "node_info", "event_info"]:
+    for file in ["event_metrics", "event_info"]:
         file_path = CUR_DIR.joinpath("run/debug", f"{file}.csv")
-        new_location = CUR_DIR.joinpath("metrics", f"{file}_{name}_{rate}_id.csv")
+        new_location = CUR_DIR.joinpath(
+            "metrics", f"{file}_{name}_{rate}_{approach}.csv"
+        )
         run(["mv", "-v", file_path, new_location])
 
 
 def init_arg_parse() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="Extract Event Processing Time, Queuing delay and Execution Time for raw data",
-        description="Extract event metrics for different event rates for raw data and write it to csv file",
+        prog="Test HashKG at different topologies and different input event rates",
     )
     parser.add_argument("-min_ev_rate", default=600)
     parser.add_argument("-max_ev_rate", default=1000)
@@ -91,6 +83,7 @@ def init_arg_parse() -> argparse.ArgumentParser:
     parser.add_argument("-iterations", default=10)
     parser.add_argument("-pagecache", default=20)
     parser.add_argument("-heap", default=10)
+    parser.add_argument("approach", choices=["id", "no_id"])
     return parser
 
 
@@ -102,8 +95,10 @@ if __name__ == "__main__":
     iters = int(args.iterations)
     pagecache = int(args.pagecache)
     heap = int(args.heap)
+    approach = args.approach
 
     EVENT_RATES = np.arange(min_rate, max_rate + 1, step)
-    for name in EXPERIMENTS:
-        for rate in EVENT_RATES:
-            do_exp(name, rate, iters, pagecache, heap)
+    for topo in TOPOLOGY:
+        for flow in FLOW_TUPLE:
+            for rate in EVENT_RATES:
+                do_exp(f"{topo}{flow}", rate, iters, pagecache, heap, approach)

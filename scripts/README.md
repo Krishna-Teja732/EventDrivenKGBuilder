@@ -18,7 +18,9 @@ python send_requests.py [-h] [-rlim RLIM] requests_file
 ### 2. run\_tests.py
 - Usage
 ```sh
-nice -n -20 python ./run_tests.py
+chrt -f 97 python ./run_tests.py
+
+chrt -f 97 python ./run_tests.py -iterations=5 -pagecache=30 -heap=25 -min_ev_rate=1000 id
 ```
 - Send events for all topologies and for all flow tulpes
 - The metrics generated will be stored in csv files of the format "[<metrics-file>]_[<topolgy>][<flow_tuple>]_[<event-rate>].csv"

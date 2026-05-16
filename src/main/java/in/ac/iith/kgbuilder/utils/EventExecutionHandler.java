@@ -41,7 +41,6 @@ public class EventExecutionHandler {
 
 		WorkerThread(String id) {
 			super("EventExecutionThread-" + id);
-			this.setPriority(Thread.MIN_PRIORITY);
 		}
 
 		@Override

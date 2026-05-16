@@ -1,29 +1,17 @@
 import json
-import requests
-import requests.adapters
-import asyncio
 import argparse
+from concurrent.futures import ProcessPoolExecutor
+from requests import Session, session as create_session
+from requests.adapters import HTTPAdapter
 from time import sleep, time
 
-adapter = requests.adapters.HTTPAdapter(pool_maxsize=1, pool_block=True)
-url_base = "http://localhost:8080/ryu/openflow13"
-session = requests.session()
-session.mount("http://", adapter)
 
-
-async def make_request(fun, args):
-    fun(**args)
-
-
-async def send_request(method: str, url: str, body: dict):
-    global session
+def send_request(session: Session, method: str, url: str, body: dict):
     match method:
         case "post":
-            asyncio.create_task(make_request(session.post, {"url": url, "json": body}))
+            session.post(url=url, json=body)
         case "delete":
-            asyncio.create_task(
-                make_request(session.delete, {"url": url, "json": body})
-            )
+            session.delete(url=url, json=body)
 
 
 def read_file(mod: str) -> list[dict]:
@@ -56,27 +44,45 @@ def create_batch_req(arr: list[dict], rate_limit=1000) -> list[list[dict]]:
 
 
 def send_requests(
-    batch_requests: list[list[dict]], requests_len: int, enable_rate_limit: bool
+    batch_requests: list[list[dict]],
+    requests_len: int,
+    enable_rate_limit: bool,
+    num_workers: int | None,
 ):
-    req_count = 0
-    for batch in batch_requests:
-        print(f"\rSending requests: {req_count}/{requests_len}", end="")
+    # Sending 1000 rps was not feasible with a single process.
+    # Create mulitple threads to send requests, this will not
+    # maintain the order of events(HashKG will be inconsistent).
+    with ProcessPoolExecutor(max_workers=num_workers) as executor:
+        adapter = HTTPAdapter(pool_maxsize=1000, pool_block=True)
+        session = create_session()
+        session.mount("http://", adapter)
+
+        req_count = 0
+        for batch in batch_requests:
+            print(f"\rSending requests: {req_count}/{requests_len}", end="")
+            start = time()
+            for request in batch:
+                executor.submit(send_request, session, *request)
+                req_count += 1
+            end = time() - start
+            offset = 1 - end
+            if offset > 0 and enable_rate_limit:
+                sleep(offset)
+        print(f"\rSending requests: {req_count}/{requests_len}")
+
         start = time()
-        for request in batch:
-            asyncio.run(send_request(*request))
-            req_count += 1
-        end = time() - start
-        offset = 1 - end
-        if offset > 0 and enable_rate_limit:
-            sleep(offset)
+        while len(executor._pending_work_items) > 0:
+            print(f"Pending items: {len(executor._pending_work_items)}", end="\r")
+            sleep(1)
 
-    print(f"\rSending requests: {req_count}/{requests_len}", end="")
+        print(f"\nTime spent to send pending items: {time() - start} s")
+        session.close()
 
 
-def main(mod: str, rlim: int, enable_rate_limit: bool):
+def main(mod: str, rlim: int, enable_rate_limit: bool, num_workers: int | None):
     requests = read_file(mod)
     batch_req = create_batch_req(read_file(mod), int(rlim))
-    send_requests(batch_req, len(requests), enable_rate_limit)
+    send_requests(batch_req, len(requests), enable_rate_limit, num_workers=num_workers)
 
 
 if __name__ == "__main__":
@@ -87,13 +93,15 @@ if __name__ == "__main__":
 
     parser.add_argument("requests_file")
     parser.add_argument("-rlim")
+    parser.add_argument("-num_workers")
     args = parser.parse_args()
 
     mod = args.requests_file
+    num_workers = int(args.num_workers) if args.num_workers is not None else None
     enable_rate_limit = False
     rate_limit = 1000
     if args.rlim is not None:
         rate_limit = args.rlim
         enable_rate_limit = True
 
-    main(mod, rate_limit, enable_rate_limit)
+    main(mod, rate_limit, enable_rate_limit, num_workers)
