@@ -70,4 +70,4 @@
 - [x] Config server 
 - [x] Test prio effects 
 - [x] Migrate to virtual threads per event
-- [ ] Rand id migrate
+- [x] Rand id migrate

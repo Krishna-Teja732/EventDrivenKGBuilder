@@ -32,7 +32,7 @@ public class DeleteLinkEvent extends Event {
 	}
 
 	@Override
-	public String computeHashID() {
+	public String computeID() {
 		if (link == null) {
 			PortDTO src = linkDTO.src_port();
 			PortDTO dst = linkDTO.dst_port();

@@ -27,7 +27,7 @@ public class DeleteForwardingDeviceEvent extends Event {
 	}
 
 	@Override
-	public String computeHashID() {
+	public String computeID() {
 		return this.forwardingDevice.nodeID();
 	}
 }

@@ -89,7 +89,7 @@ abstract class FlowRuleEvent extends Event {
 	}
 
 	@Override
-	public String computeHashID() {
+	public String computeID() {
 		if (nodeIDs == null) {
 			computNodeIDs();
 		}

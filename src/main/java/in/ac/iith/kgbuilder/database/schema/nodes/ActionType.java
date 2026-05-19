@@ -1,6 +1,6 @@
 package in.ac.iith.kgbuilder.database.schema.nodes;
 
-import org.apache.commons.codec.digest.DigestUtils;
+import java.util.UUID;
 
 public class ActionType extends HashKGNode {
 
@@ -8,7 +8,7 @@ public class ActionType extends HashKGNode {
 	}
 
 	public static String buildNodeID(String actionType, String actionAttribute) {
-		return DigestUtils.sha256Hex(actionType + ":" + actionAttribute);
+		return UUID.randomUUID().toString();
 	}
 
 	@Override

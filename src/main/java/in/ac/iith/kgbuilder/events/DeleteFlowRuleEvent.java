@@ -21,7 +21,7 @@ public class DeleteFlowRuleEvent extends FlowRuleEvent {
 
 	@Override
 	public Void execute() {
-		graphQueryHelper.deleteFlowRuleUsingFlowRuleID(nodeIDs);
+		graphQueryHelper.deleteFlowRuleUsingMatchTypes(nodeIDs);
 		return null;
 	}
 

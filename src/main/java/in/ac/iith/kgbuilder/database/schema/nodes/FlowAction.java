@@ -2,8 +2,7 @@ package in.ac.iith.kgbuilder.database.schema.nodes;
 
 import java.util.List;
 import java.util.Map;
-
-import org.apache.commons.codec.digest.DigestUtils;
+import java.util.UUID;
 
 public class FlowAction extends HashKGNode {
 
@@ -11,11 +10,7 @@ public class FlowAction extends HashKGNode {
 	}
 
 	public static String buildNodeID(List<Map<String, Object>> actionTypes) {
-		StringBuilder builder = new StringBuilder();
-		for (Map<String, Object> actionType : actionTypes) {
-			builder.append(actionType.get("order") + ":" + actionType.get("nodeID") + ":");
-		}
-		return DigestUtils.sha256Hex(builder.toString());
+		return UUID.randomUUID().toString();
 	}
 
 	@Override

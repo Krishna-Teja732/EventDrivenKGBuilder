@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Duration;
-import java.util.concurrent.Semaphore;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -70,8 +69,4 @@ public class KgbuilderApplication {
 						.build());
 	}
 
-	@Bean(name = "maxConcurrentEvents")
-	public Semaphore maxConcurrentEvents(@Value("${event.concurrent.max}") int value) {
-		return new Semaphore(value, true);
-	}
 }

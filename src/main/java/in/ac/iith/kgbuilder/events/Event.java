@@ -80,17 +80,6 @@ public abstract class Event implements Runnable, Retryable<Void> {
 		}
 		setEventComplete();
 
-		synchronized (queuedEvents) {
-			// Remove itself for the queue
-			queuedEvents.remove();
-
-			if (queuedEvents.size() > 0) {
-				Thread.ofVirtual().start(queuedEvents.peek());
-			} else {
-				maxConcurrentLimit.release();
-			}
-		}
-
 		if (debugEnabled) {
 			eventMetricsWriter.write(getExecutionTimeSummary());
 			eventInfoWriter.write(String.format("%s,%s,%s,%s\n", Instant.now(), eventID,
@@ -98,18 +87,10 @@ public abstract class Event implements Runnable, Retryable<Void> {
 		}
 	}
 
-	public abstract String computeHashID();
+	public abstract String computeID();
 
 	public String getEventID() {
 		return eventID;
-	}
-
-	public void setEventQueue(SpscLinkedQueue<Event> queue) {
-		this.queuedEvents = queue;
-	}
-
-	public void setMaxConcurrentLimit(Semaphore maxConcurrentLimit) {
-		this.maxConcurrentLimit = maxConcurrentLimit;
 	}
 
 	private void setEventQueued() {

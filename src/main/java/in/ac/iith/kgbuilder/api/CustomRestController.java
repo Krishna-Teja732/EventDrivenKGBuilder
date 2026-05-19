@@ -3,8 +3,6 @@ package in.ac.iith.kgbuilder.api;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.concurrent.Semaphore;
-
 import org.jctools.maps.NonBlockingHashMap;
 import org.springframework.http.ResponseEntity;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,10 +44,6 @@ public class CustomRestController {
 	@Autowired
 	@Qualifier("eventMetricsFile")
 	private AsynchronousFileWriter eventMetricsWriter;
-
-	@Autowired
-	@Qualifier("maxConcurrentEvents")
-	private Semaphore maxConecurrentEvents;
 
 	private final Logger logger = LoggerFactory.getLogger(this.getClass());
 
@@ -140,7 +134,7 @@ public class CustomRestController {
 
 	private ResponseEntity pushEventHelper(Event event, String forwardingDeviceID) {
 		var eventHandler = eventHandlers.computeIfAbsent(forwardingDeviceID,
-				(key) -> new EventExecutionHandler(key, maxConecurrentEvents));
+				(key) -> new EventExecutionHandler(key));
 		eventHandler.pushEvent(event);
 		return ResponseEntity.ok().build();
 	}

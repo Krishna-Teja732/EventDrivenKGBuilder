@@ -1,6 +1,6 @@
 package in.ac.iith.kgbuilder.database.schema.nodes;
 
-import org.apache.commons.codec.digest.DigestUtils;
+import java.util.UUID;
 
 public class MatchType extends HashKGNode {
 
@@ -8,7 +8,7 @@ public class MatchType extends HashKGNode {
 	}
 
 	public static String buildNodeID(String matchField, String matchValue) {
-		return DigestUtils.sha256Hex(matchField + ":" + matchValue);
+		return UUID.randomUUID().toString();
 	}
 
 	@Override

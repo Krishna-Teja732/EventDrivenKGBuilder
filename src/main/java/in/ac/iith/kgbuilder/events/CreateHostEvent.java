@@ -34,7 +34,7 @@ public class CreateHostEvent extends Event {
 	}
 
 	@Override
-	public String computeHashID() {
+	public String computeID() {
 		return hostDTO.mac_address();
 	}
 }

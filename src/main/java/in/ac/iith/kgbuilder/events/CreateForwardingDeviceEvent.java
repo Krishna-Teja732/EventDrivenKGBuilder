@@ -26,7 +26,7 @@ public class CreateForwardingDeviceEvent extends Event {
 	}
 
 	@Override
-	public String computeHashID() {
+	public String computeID() {
 		return this.forwardingDevice.nodeID();
 	}
 }

@@ -1,6 +1,6 @@
 package in.ac.iith.kgbuilder.database.schema.nodes;
 
-import org.apache.commons.codec.digest.DigestUtils;
+import java.util.UUID;
 
 public class FlowRule extends HashKGNode {
 
@@ -8,7 +8,7 @@ public class FlowRule extends HashKGNode {
 	}
 
 	public static String buildNodeID(String flowMatchID, String flowActionID) {
-		return DigestUtils.sha256Hex(flowMatchID + ":" + flowActionID);
+		return UUID.randomUUID().toString();
 	}
 
 	@Override

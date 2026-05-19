@@ -1,5 +1,6 @@
 package in.ac.iith.kgbuilder.database;
 
+import java.util.List;
 import java.util.Map;
 
 import org.slf4j.Logger;
@@ -87,6 +88,55 @@ public abstract class GraphQuery {
 		var queryTemplate = "MATCH ()-[r:HasFlowRule {relationID: $HasFlowRuleRelationID}]->() DELETE r";
 		try (Transaction tx = this.graphDB.beginTx()) {
 			tx.execute(queryTemplate, params);
+			tx.commit();
+		}
+	}
+
+	/**
+	 * Deletes the {@link FlowRule} from the the given {@link ForwardingDevice}.
+	 * This function does not delete the FlowRule Node instead deletes the
+	 * HasFlowRule relation from the ForwardingDevice to the FlowRule
+	 */
+	public void deleteFlowRuleUsingMatchTypes(Map<String, Object> params) {
+		// TODO: Current impl does not check if the FlowMatch has the exact same
+		// matchtypes as in params. Example params could have match_type = {eth_dst:
+		// 'val'}, but the flow rule in the KG that has two match types {eth_dst:
+		// 'val'}, {in_port: 1} will also be matched in the current implementation
+		List<Map<String, String>> matchTypes = (List<Map<String, String>>) params.get("MatchType");
+		String eth_dst = "", eth_src = "", in_port = "";
+		for (Map<String, String> matchType : matchTypes) {
+			switch (matchType.get("matchField")) {
+				case "eth_dst" -> eth_dst = matchType.get("matchValue");
+				case "eth_src" -> eth_src = matchType.get("matchValue");
+				case "in_port" -> in_port = matchType.get("matchValue");
+			}
+		}
+
+		String queryTemplate = "MATCH (s:ForwardingDevice {nodeID: $ForwardingDeviceNodeID})\n"
+				+ "MATCH (s)-[r:HasFlowRule {priority: $FlowRulePriority}]->(fr)-[:HasFlowMatch]->(fm)\n"
+				+ "MATCH (fr)-[:HasFlowAction]->(fa)-[:HasActionType]->(at)\n"
+				+ "MATCH (fm)-[:HasMatchType]->(mt1:MatchType {matchField: \"eth_dst\", matchValue: $eth_dst})\n";
+
+		if (!eth_src.equals(""))
+			queryTemplate = queryTemplate
+					+ "MATCH (fm)-[:HasMatchType]->(mt2:MatchType {matchField: \"eth_src\", matchValue: $eth_src})\n";
+		else if (!in_port.equals(""))
+			queryTemplate = queryTemplate
+					+ "MATCH (fm)-[:HasMatchType]->(mt2:MatchType {matchField: \"in_port\", matchValue: $in_port})\n";
+
+		if (!eth_src.equals("") || !in_port.equals(""))
+			queryTemplate = queryTemplate
+					+ "DETACH DELETE fr, fm, mt1, mt2, fa, at";
+		else
+			queryTemplate = queryTemplate
+					+ "DETACH DELETE fr, fm, mt1, fa, at";
+
+		try (Transaction tx = this.graphDB.beginTx()) {
+			tx.execute(queryTemplate, Map.of("ForwardingDeviceNodeID", params.get("ForwardingDeviceNodeID"),
+					"FlowRulePriority", params.get("FlowRulePriority"),
+					"eth_dst", eth_dst,
+					"eth_src", eth_src,
+					"in_port", in_port));
 			tx.commit();
 		}
 	}
