@@ -5,21 +5,17 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.concurrent.locks.Condition;
-import java.util.concurrent.locks.ReentrantLock;
+import java.util.concurrent.Semaphore;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.jctools.queues.atomic.MpscLinkedAtomicQueue;
 
 public class AsynchronousFileWriter extends Thread {
 
-	private final LinkedList<String> logsList = new LinkedList<>();
+	private final MpscLinkedAtomicQueue<String> logsList = new MpscLinkedAtomicQueue<>();
 
-	private final ReentrantLock lock = new ReentrantLock();
-
-	private final Condition nonEmptyLogs = this.lock.newCondition();
+	private final Semaphore logCount = new Semaphore(0);
 
 	private final Logger logger = LoggerFactory.getLogger(this.getClass());
 
@@ -42,45 +38,20 @@ public class AsynchronousFileWriter extends Thread {
 	}
 
 	public void write(String message) {
-		lock.lock();
-		try {
-			logsList.add(message);
-			nonEmptyLogs.signal();
-
-		} finally {
-			lock.unlock();
-		}
-	}
-
-	public void write(List<String> messages) {
-		lock.lock();
-		try {
-			logsList.addAll(messages);
-			nonEmptyLogs.signal();
-
-		} finally {
-			lock.unlock();
-		}
+		logsList.offer(message);
+		logCount.release();
 	}
 
 	@Override
 	public void run() {
 		while (true) {
-			lock.lock();
-			String message;
 			try {
-				while (logsList.isEmpty()) {
-					nonEmptyLogs.await();
-				}
-				message = logsList.removeLast();
+				logCount.acquire();
+				String message = logsList.poll();
+				fileWriter.write(message);
 			} catch (InterruptedException e) {
 				logger.error("Cannot write debug logs to file", e);
 				break;
-			} finally {
-				lock.unlock();
-			}
-			try {
-				fileWriter.write(message);
 			} catch (Exception e) {
 				logger.error("Cannot write debug logs to file", e);
 				break;

@@ -1,8 +1,9 @@
 .gradle
 build/
-debug/
 /scripts/plots/*
 /scripts/metrics/*
+**/run
+**/__pycache__
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/
 !**/src/test/**/build/

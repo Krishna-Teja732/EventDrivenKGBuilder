@@ -13,7 +13,7 @@ services:
       rtprio:
         hard: 98
         soft: 98
-    entrypoint: "chrt -f 97 tini -g -- /startup/docker-entrypoint.sh"
+    entrypoint: "nice -n -20 tini -g -- /startup/docker-entrypoint.sh"
     command: "neo4j"
     environment:
       - NEO4J_AUTH=neo4j/defaultGraphDB
@@ -24,58 +24,3 @@ services:
     ports:
       - "7474:7474"
       - "7687:7687"
-
-  prometheus:
-    image: prom/prometheus
-    container_name: prometheus
-    restart: always
-    command:
-      - '--config.file=/etc/prometheus/prometheus.yml'
-    ports:
-      - 9090:9090
-    volumes:
-      - ./prometheus:/etc/prometheus
-    profiles:
-      - disabled
-
-  grafana:
-    image: grafana/grafana
-    container_name: grafana
-    restart: always
-    ports:
-      - 3000:3000
-    volumes:
-      - ./grafana:/etc/grafana/provisioning/datasources
-    environment:
-      - GF_SECURITY_ADMIN_USER=admin
-      - GF_SECURITY_ADMIN_PASSWORD=grafana
-    profiles:
-      - disabled
-
-  jaeger:
-    image: jaegertracing/all-in-one
-    restart: always
-    container_name: jeager
-    ports:
-      - 16686:16686 # Jaeger UI
-    environment:
-      - LOG_LEVEL=debug
-    profiles:
-      - disabled
-
-  otel-collector:
-    image: otel/opentelemetry-collector-contrib
-    restart: always
-    container_name: otel-collector
-    volumes:
-      - ./otel-collector/config.yaml:/etc/otelcol-contrib/config.yaml
-      - ./otel-collector/logs:/var/log/otel/
-    ports:
-      - 8888:8888 # Prometheus metrics exposed by the Collector
-      - 8889:8889 # Prometheus exporter metrics
-      - 4317:4317 # OTLP gRPC receiver
-      - 4318:4318 # OTLP http receiver
-    depends_on:
-      - jaeger
-    profiles:
-      - disabled

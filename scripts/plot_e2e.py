@@ -2,24 +2,10 @@ import argparse
 import numpy as np
 import pandas as pd
 import seaborn as sns
-import matplotlib.pyplot as plt
-
-from extract_metrics import FLOW_TUPLE, TOPOLOGY
+from constants import FLOW_TUPLE, TOPOLOGY
 
 sns.set_theme()
 sns.set(font_scale=2)
-
-
-def convert_ns_to_ms(data: pd.DataFrame):
-    columns = {
-        "QueuingDelay(ns)": "QueuingDelay(ms)",
-        "ExecutionTime(ns)": "ExecutionTime(ms)",
-        "TotalTime(ns)": "TotalTime(ms)",
-    }
-    for column in columns.keys():
-        data[column] = data[column].multiply(pow(10, -6))
-    data = data.rename(columns=columns)
-    return data
 
 
 def convert_ns_to_s(data: pd.DataFrame):
@@ -35,10 +21,7 @@ def convert_ns_to_s(data: pd.DataFrame):
 
 
 def compute_stats_per_second(
-    event_info: pd.DataFrame,
-    node_info: pd.DataFrame,
-    event_metrics: pd.DataFrame,
-    prefix,
+    event_info: pd.DataFrame, node_info: pd.DataFrame, event_metrics: pd.DataFrame
 ):
     input_rate_per_second = [0]
     output_rate_per_second = [0]
@@ -263,7 +246,7 @@ def compute_metrics_helper(prefix, metrics_dir):
         event_metrics,
         event_logs,
         node_info,
-        compute_stats_per_second(event_logs, node_info, event_metrics, prefix),
+        compute_stats_per_second(event_logs, node_info, event_metrics),
     )
 
 

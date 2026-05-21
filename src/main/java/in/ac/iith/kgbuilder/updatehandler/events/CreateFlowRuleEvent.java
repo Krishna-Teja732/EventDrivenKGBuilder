@@ -1,10 +1,5 @@
 package in.ac.iith.kgbuilder.updatehandler.events;
 
-import java.util.List;
-import java.util.ArrayList;
-
-import org.springframework.data.util.Pair;
-
 import in.ac.iith.kgbuilder.api.dto.flowrule.FlowRuleDTO;
 import in.ac.iith.kgbuilder.database.schema.nodes.FlowMatch;
 import in.ac.iith.kgbuilder.database.schema.nodes.MatchType;
@@ -16,17 +11,15 @@ import in.ac.iith.kgbuilder.database.repository.ForwardingDeviceRepository;
 
 public class CreateFlowRuleEvent extends FlowRuleEvent {
 
-	public CreateFlowRuleEvent(Long datapathID,
-			Long tableID,
+	public CreateFlowRuleEvent(String forwardingDeviceID,
 			int priority,
 			FlowRuleDTO flowRuleDTO, ForwardingDeviceRepository deviceRepository) {
-		super(datapathID, tableID, priority, flowRuleDTO, deviceRepository);
+		super(forwardingDeviceID, priority, flowRuleDTO, deviceRepository);
 	}
 
 	@Override
-	public List<Pair<String, String>> execute() {
-		List<Pair<String, String>> nodeInfo = new ArrayList<>();
-		FlowRule flowRule = this.mapToFlowRule(nodeInfo);
+	public Void execute() {
+		FlowRule flowRule = this.mapToFlowRule();
 		FlowMatch flowMatch = flowRule.getFlowMatch();
 		FlowAction flowAction = flowRule.getFlowAction();
 
@@ -59,10 +52,9 @@ public class CreateFlowRuleEvent extends FlowRuleEvent {
 					flowAction.getNodeID());
 		}
 
-		deviceRepository.addFlowRuleToSwitch(datapathID, priority, tableID,
-				flowRule.getNodeID());
+		deviceRepository.addFlowRuleToForwardingDevice(forwardingDeviceID, priority, flowRule.getNodeID());
 
-		return nodeInfo;
+		return null;
 	}
 
 }

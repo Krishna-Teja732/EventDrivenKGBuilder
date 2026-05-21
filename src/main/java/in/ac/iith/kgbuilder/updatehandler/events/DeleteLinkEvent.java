@@ -1,28 +1,25 @@
 package in.ac.iith.kgbuilder.updatehandler.events;
 
-import java.util.List;
-
-import org.springframework.data.util.Pair;
-
 import in.ac.iith.kgbuilder.api.dto.link.LinkDTO;
 import in.ac.iith.kgbuilder.api.dto.link.PortDTO;
 import in.ac.iith.kgbuilder.database.repository.ForwardingDeviceRepository;
 
 public class DeleteLinkEvent extends Event {
-	private LinkDTO linkDTO;
+	private final LinkDTO linkDTO;
 
-	public DeleteLinkEvent(Long datapathID, LinkDTO linkDTO, ForwardingDeviceRepository deviceRepository) {
-		super(datapathID, deviceRepository);
+	public DeleteLinkEvent(LinkDTO linkDTO, ForwardingDeviceRepository deviceRepository) {
+		super(deviceRepository);
 		this.linkDTO = linkDTO;
 	}
 
 	@Override
-	public List<Pair<String, String>> execute() {
+	public Void execute() {
 		PortDTO src = linkDTO.src_port();
 		PortDTO dst = linkDTO.dst_port();
-		deviceRepository.deleteLink(src.datapathID(), src.port_no(), dst.datapathID(), dst.port_no());
+		deviceRepository.deleteLink(src.forwardingDeviceID(), src.port_no(), dst.forwardingDeviceID(),
+				dst.port_no());
 
-		return List.of();
+		return null;
 	}
 
 }

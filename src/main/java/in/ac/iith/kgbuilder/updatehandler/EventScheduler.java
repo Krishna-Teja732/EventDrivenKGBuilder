@@ -2,19 +2,16 @@ package in.ac.iith.kgbuilder.updatehandler;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
-import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.util.Pair;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Value;
 
@@ -22,74 +19,62 @@ import in.ac.iith.kgbuilder.updatehandler.events.Event;
 
 @Service
 public class EventScheduler {
-	private final EventQueueMap eventQueueMap;
+	private final ConcurrentHashMap<String, EventQueue> eventQueueMap;
 
 	private final Schedule schedule;
 
 	private final Logger logger;
 
 	public EventScheduler(@Value("${scheduler.fair}") boolean lockIsFair) {
-		this.eventQueueMap = new EventQueueMap(lockIsFair);
+		this.eventQueueMap = new ConcurrentHashMap<>();
 		this.schedule = new Schedule(lockIsFair);
 		this.logger = LoggerFactory.getLogger(this.getClass());
 	}
 
-	public void createEventQueue(Long queueID) {
-		EventQueue queue = new EventQueue(queueID);
-		eventQueueMap.put(queueID, queue);
-	}
-
-	public boolean pushEvent(Long queueID, Event event) throws InterruptedException {
-		EventQueue eventQueue = eventQueueMap.get(queueID);
+	public boolean pushEvent(String queueID, Event event) {
+		EventQueue eventQueue = eventQueueMap.computeIfAbsent(queueID, (key) -> new EventQueue(key));
 		boolean isAdded = eventQueue.addEvent(event);
 		schedule.add(eventQueue);
 		return isAdded;
 	}
 
-	@Async("push-events-vthread-executor")
-	public CompletableFuture<Boolean> pushEventAsync(Long queueID, Event event) {
-		EventQueue eventQueue = eventQueueMap.get(queueID);
-		try {
-			boolean isAdded = eventQueue.addEvent(event);
-			schedule.add(eventQueue);
-			return CompletableFuture.completedFuture(isAdded);
-		} catch (InterruptedException e) {
-			this.logger.error("Cannot add event to event queue", e);
-			return CompletableFuture.failedFuture(e);
-		}
-	}
-
-	public Pair<Long, List<Event>> popEvents() throws InterruptedException {
+	public Pair<String, List<Event>> popEvents() throws InterruptedException {
 		EventQueue eventQueue = schedule.remove();
-		Long queueID = eventQueue.queueID;
+		String queueID = eventQueue.queueID;
 		return Pair.of(queueID, eventQueue.removeAllEvents());
 	}
 
-	public void resumeSchedule(Long queueID) {
+	public void resumeSchedule(String queueID) {
 		EventQueue eventQueue = eventQueueMap.get(queueID);
 		schedule.setSchedulabeAndAddQueue(eventQueue);
 	}
 
 	private class EventQueue {
-		final Long queueID;
+		final String queueID;
 		final LinkedBlockingQueue<Event> events;
 		boolean isSchedulable;
 		boolean isScheduled;
 
-		public EventQueue(Long queueID) {
+		public EventQueue(String queueID) {
 			this.queueID = queueID;
 			this.events = new LinkedBlockingQueue<>();
 			this.isSchedulable = true;
 			this.isScheduled = false;
 		}
 
-		public boolean addEvent(Event event) throws InterruptedException {
-			if (!this.events.offer(event, 2, TimeUnit.SECONDS)) {
-				logger.error("Cannot Add {}: {} to the event queue. Queue is already full",
-						event.getClass().getSimpleName(), event.getEventID());
-				return false;
+		public boolean addEvent(Event event) {
+			boolean added = false;
+			try {
+				added = this.events.offer(event, 2, TimeUnit.SECONDS);
+				if (!added) {
+					logger.error("Cannot Add {}: {} to the event queue.",
+							event.getClass().getSimpleName(), event.getEventID());
+				}
+			} catch (InterruptedException e) {
+				logger.error("Interrupted when adding event to queue", e);
 			}
-			return true;
+
+			return added;
 		}
 
 		public List<Event> removeAllEvents() {
@@ -110,38 +95,6 @@ public class EventScheduler {
 		@Override
 		public int hashCode() {
 			return Objects.hash(queueID);
-		}
-	}
-
-	private class EventQueueMap {
-		final HashMap<Long, EventQueue> map;
-
-		final ReentrantReadWriteLock mapLock;
-
-		public EventQueueMap(boolean lockIsFair) {
-			mapLock = new ReentrantReadWriteLock(lockIsFair);
-			map = new HashMap<>();
-		}
-
-		public EventQueue get(Long queueID) {
-			mapLock.readLock().lock();
-			try {
-				return map.get(queueID);
-			} finally {
-				mapLock.readLock().unlock();
-			}
-		}
-
-		public void put(Long queueID, EventQueue eventQueue) {
-			mapLock.writeLock().lock();
-			try {
-				if (map.containsKey(queueID)) {
-					return;
-				}
-				map.put(queueID, eventQueue);
-			} finally {
-				mapLock.writeLock().unlock();
-			}
 		}
 	}
 

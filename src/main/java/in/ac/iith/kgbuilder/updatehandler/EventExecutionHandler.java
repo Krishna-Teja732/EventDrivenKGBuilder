@@ -5,7 +5,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,7 +21,6 @@ import jakarta.annotation.PreDestroy;
 
 import in.ac.iith.kgbuilder.updatehandler.events.Event;
 import in.ac.iith.kgbuilder.utils.AsynchronousFileWriter;
-import in.ac.iith.kgbuilder.database.repository.ForwardingDeviceRepository;
 
 @Service
 public class EventExecutionHandler {
@@ -45,14 +43,11 @@ public class EventExecutionHandler {
 
 	private final AsynchronousFileWriter eventInfoWriter;
 
-	private final AsynchronousFileWriter nodeInfoWriter;
-
 	public EventExecutionHandler(
 			@Value("${event.debug:false}") boolean debugEnabled,
 			@Autowired EventScheduler eventScheduler,
 			@Autowired @Qualifier("eventMetricsFile") AsynchronousFileWriter eventMetricsWriter,
 			@Autowired @Qualifier("eventInfoFile") AsynchronousFileWriter eventInfoWriter,
-			@Autowired @Qualifier("nodeInfoFile") AsynchronousFileWriter nodeInfoWriter,
 			@Value("${event.retry.maxtries}") int maxtries,
 			@Value("${event.retry.delay}") int delay,
 			@Value("${event.retry.jitter}") int jitter,
@@ -62,7 +57,6 @@ public class EventExecutionHandler {
 		this.eventScheduler = eventScheduler;
 		this.eventMetricsWriter = eventMetricsWriter;
 		this.eventInfoWriter = eventInfoWriter;
-		this.nodeInfoWriter = nodeInfoWriter;
 
 		this.retryTemplate = new RetryTemplate(
 				RetryPolicy.builder()
@@ -98,8 +92,8 @@ public class EventExecutionHandler {
 		@Override
 		public void run() {
 			while (!isInterrupted()) {
-				Pair<Long, List<Event>> result = null;
-				Long queueID = null;
+				Pair<String, List<Event>> result = null;
+				String queueID = null;
 				try {
 					result = eventScheduler.popEvents();
 					queueID = result.getFirst();
@@ -129,7 +123,7 @@ public class EventExecutionHandler {
 			}
 
 			event.setEventExecutionStart();
-			List<Pair<String, String>> debugInfo = retryTemplate.execute(event);
+			retryTemplate.execute(event);
 			event.setEventComplete();
 
 			if (debugEnabled) {
@@ -138,11 +132,6 @@ public class EventExecutionHandler {
 				eventInfoWriter.write(String.format("%s,%s,%s,%s\n", instant,
 						event.getEventID(), event.getClass().getSimpleName(),
 						"Finished"));
-				nodeInfoWriter.write(debugInfo.stream()
-						.map(InfoLine -> String.format("%s,%s,%s,%s\n", instant,
-								event.getEventID(), InfoLine.getFirst(),
-								InfoLine.getSecond()))
-						.collect(Collectors.toList()));
 			}
 		}
 	}

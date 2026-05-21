@@ -1,9 +1,8 @@
 import os
 import argparse
-from matplotlib import style
 import pandas as pd
 import seaborn as sns
-from extract_metrics import TOPOLOGY, FLOW_TUPLE, METRICS
+from constants import TOPOLOGY, FLOW_TUPLE
 
 sns.set_theme()
 

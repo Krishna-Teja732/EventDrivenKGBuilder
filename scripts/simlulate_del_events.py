@@ -5,16 +5,8 @@ from copy import deepcopy
 from pprint import pprint
 
 
-async def send_request(method: str, url: str, body: dict):
-    match method:
-        case "post":
-            pass
-        case "delete":
-            pass
-
-
-def read_file(mod: str) -> list[dict]:
-    with open(f"./events/events_{mod}.txt", "r") as file:
+def read_file(file_path: str) -> list[dict]:
+    with open(f"{file_path}", "r") as file:
         result = file.readlines()
 
     events = list()
@@ -45,6 +37,10 @@ def simulate_events(events: list[dict]) -> list[dict]:
     added_flows: list[dict] = list()
 
     ev_ind = 0
+    while ev_ind < 5_000:
+        final_events.append(events[ev_ind])
+        ev_ind += 1
+
     while ev_ind < len(events):
         if np.random.choice([True, False], p=[0.6, 0.4]):
             ev = events[ev_ind]

@@ -4,8 +4,6 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,9 +18,6 @@ import in.ac.iith.kgbuilder.utils.AsynchronousFileWriter;
 
 @SpringBootApplication
 public class KgbuilderApplication {
-
-	@Value("${database.constraints.create:false}")
-	boolean createDBConstraints;
 
 	@Value("${database.reset:false}")
 	boolean resetDatabase;
@@ -39,35 +34,37 @@ public class KgbuilderApplication {
 		KgbuilderApplication kgbuilderApplication = context.getBean(KgbuilderApplication.class);
 		try {
 			driver.verifyConnectivity();
-			if (kgbuilderApplication.resetDatabase) {
-				driver.executableQuery("match (n) detach delete n").execute();
-			}
 		} catch (Exception exception) {
 			logger.error("Cannot connect to database", exception);
 			context.close();
 			System.exit(1);
 		}
 
-		if (kgbuilderApplication.createDBConstraints) {
-			try {
-				initDatabaseConstraints(context.getBean(Driver.class));
-			} catch (Exception exception) {
-				logger.error("Creating database constraints failed", exception);
-				context.close();
-				System.exit(1);
+		try {
+			logger.info("Initializing Database");
+			if (kgbuilderApplication.resetDatabase) {
+				driver.session().run(
+						"MATCH (n) CALL {WITH n DETACH DELETE n} IN TRANSACTIONS OF 10000 ROWS;")
+						.consume();
 			}
+			initDatabaseConstraints(context.getBean(Driver.class));
+			logger.info("Database Initialized");
+		} catch (Exception exception) {
+			logger.error("Database reset/Creating constraints failed", exception);
+			context.close();
+			System.exit(1);
 		}
 	}
 
 	public static void initDatabaseConstraints(Driver driver) {
-		String queryTemplate = "CREATE CONSTRAINT %sConstraint FOR (node:%s) REQUIRE node.%s IS UNIQUE";
+		String queryTemplate = "CREATE CONSTRAINT %sConstraint IF NOT EXISTS FOR (node:%s) REQUIRE node.%s IS UNIQUE";
 		List<String> nodeTypes = List.of("Host", "ForwardingDevice", "FlowRule", "FlowMatch", "FlowAction",
 				"MatchType", "ActionType");
 		driver.verifyConnectivity();
 		for (String nodeType : nodeTypes) {
 			driver.executableQuery(String.format(queryTemplate, nodeType, nodeType, "nodeID")).execute();
 		}
-		queryTemplate = "CREATE CONSTRAINT %sConstraint FOR ()-[r:%s]->() REQUIRE (r.src, r.dst) IS UNIQUE";
+		queryTemplate = "CREATE CONSTRAINT %sConstraint IF NOT EXISTS FOR ()-[r:%s]->() REQUIRE (r.src, r.dst) IS UNIQUE";
 		List<String> relationTypes = List.of("HasFlowRule");
 		for (String relationType : relationTypes) {
 			driver.executableQuery(String.format(queryTemplate, relationType, relationType)).execute();
@@ -75,7 +72,7 @@ public class KgbuilderApplication {
 	}
 
 	@Bean(name = "eventMetricsFile", destroyMethod = "close")
-	public AsynchronousFileWriter debugEventsMetrics(@Value("${event.debug.output.dir:debug}") String outputDir)
+	public AsynchronousFileWriter debugEventsMetrics(@Value("${event.debug.output.dir}") String outputDir)
 			throws IOException {
 		Path outputFilePath = Paths.get(outputDir, "event_metrics.csv").toAbsolutePath();
 		AsynchronousFileWriter writer = new AsynchronousFileWriter(outputFilePath, true);
@@ -87,7 +84,7 @@ public class KgbuilderApplication {
 	}
 
 	@Bean(name = "eventInfoFile", destroyMethod = "close")
-	public AsynchronousFileWriter debugEventsInfo(@Value("${event.debug.output.dir:debug}") String outputDir)
+	public AsynchronousFileWriter debugEventsInfo(@Value("${event.debug.output.dir}") String outputDir)
 			throws IOException {
 		Path outputFilePath = Paths.get(outputDir, "event_info.csv").toAbsolutePath();
 		AsynchronousFileWriter writer = new AsynchronousFileWriter(outputFilePath, true);
@@ -96,22 +93,5 @@ public class KgbuilderApplication {
 			writer.write("TimeStamp,EventID,EventType,EventPhase\n");
 		}
 		return writer;
-	}
-
-	@Bean(name = "nodeInfoFile", destroyMethod = "close")
-	public AsynchronousFileWriter debugNodeInfo(@Value("${event.debug.output.dir:debug}") String outputDir)
-			throws IOException {
-		Path outputFilePath = Paths.get(outputDir, "node_info.csv").toAbsolutePath();
-		AsynchronousFileWriter writer = new AsynchronousFileWriter(outputFilePath, true);
-		writer.start();
-		if (!writer.fileExists()) {
-			writer.write("TimeStamp,EventID,NodeType,NodeID\n");
-		}
-		return writer;
-	}
-
-	@Bean(name = "push-events-vthread-executor")
-	public ExecutorService virtualThreadExecutor() {
-		return Executors.newVirtualThreadPerTaskExecutor();
 	}
 }

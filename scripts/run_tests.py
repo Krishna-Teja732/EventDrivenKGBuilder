@@ -1,39 +1,13 @@
 import os
 import psutil
 import signal
+import argparse
 import numpy as np
-from time import sleep
+from time import sleep, time
 from pathlib import Path
 from subprocess import Popen, run
-
-import send_requests
-
-EXPERIMENTS = [
-    "ktree10ecmpv2",
-    "ktree10ecmpv1",
-    "ktree10ecmp",
-    "ktree12ecmpv2",
-    "ktree12ecmpv1",
-    "ktree12ecmp",
-]
-EVENT_RATES = np.arange(300, 1100, 100)
-
-CUR_DIR = Path(os.path.realpath(__file__)).parent.absolute()
-DOCKER_DIR = CUR_DIR.parent.joinpath("docker", "docker-compose.yaml")
-KGBUILDER_PATH = CUR_DIR.parent.joinpath(
-    "build", "libs", "kgbuilder-0.0.1-SNAPSHOT.jar"
-).absolute()
-
-# Use static path to be safe
-# NEO4J_DATA_DIR = CUR_DIR.parent.joinpath("docker", "neo4j", "data")
-NEO4J_DATA_DIR = (
-    "/home/teja/Files/Packages/NetworkEngineeringProject/kgbuilder/docker/neo4j/data"
-)
-
-print(f"Script Dir: {CUR_DIR}")
-print(f"Docker Dir: {DOCKER_DIR}")
-print(f"Neo4j data Dir: {NEO4J_DATA_DIR}")
-print(f"KGBuilder Dir: {KGBUILDER_PATH}")
+from constants import TOPOLOGY, FLOW_TUPLE
+from send_requests import main as send_requests_helper
 
 
 def wait(seconds: int):
@@ -43,7 +17,7 @@ def wait(seconds: int):
     print()
 
 
-def do_exp(name, rate, count=10):
+def do_exp(name, rate, approach, count=10):
     for iteration in range(1, count + 1):
         print(f"\n----------------Stopping Neo4j Container----------------\n")
         run(["docker", "compose", "-f", DOCKER_DIR, "kill"])
@@ -61,11 +35,7 @@ def do_exp(name, rate, count=10):
         kgbuilder_proc = psutil.Process(
             Popen(
                 [
-                    "chrt",
-                    "-f",
-                    "97",
                     "java",
-                    "-Ddatabase.constraints.create=true",
                     "-jar",
                     KGBUILDER_PATH,
                 ]
@@ -76,29 +46,68 @@ def do_exp(name, rate, count=10):
         print(
             f"\n----------------Sending KG events {name}: Iteration {iteration}/{count}, rate: {rate} ----------------\n"
         )
-        send_requests.main(name, rate, True)
+        send_requests_helper(name, rate, True, None)
 
         print(f"\n----------------Waiting for KG Builder to complete----------------\n")
         idle_count = 0
+        start = time()
         while idle_count <= 30:
             sleep(1)
             print(f"\rWaiting: {idle_count}/{30}", end="")
-            if kgbuilder_proc.cpu_percent() <= 1:
+            if kgbuilder_proc.cpu_percent() <= 3:
                 idle_count += 1
             else:
                 idle_count = 0
+
+        print(f"\nTime to finish processing events: {time() - start - 30}s")
 
         print("\n\n----------------Stopping KG Builder----------------\n")
         kgbuilder_proc.send_signal(signal.SIGINT)
         wait(10)
 
-    for file in ["event_metrics", "node_info", "event_info"]:
-        file_path = CUR_DIR.joinpath("debug", f"{file}.csv")
-        new_location = CUR_DIR.joinpath("metrics", f"{file}_{name}_{rate}_id.csv")
+    for file in ["event_metrics", "event_info"]:
+        file_path = CUR_DIR.joinpath("run", "debug", f"{file}.csv")
+        new_location = CUR_DIR.joinpath(
+            "metrics", f"{file}_{name}_{rate}_{approach}.csv"
+        )
         run(["mv", "-v", file_path, new_location])
 
 
+def init_arg_parse() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="Test HashKG at different topologies and different input event rates",
+    )
+    parser.add_argument("-min_ev_rate", default=600)
+    parser.add_argument("-max_ev_rate", default=1000)
+    parser.add_argument("-step_ev_rate", default=100)
+    parser.add_argument("-iterations", default=10)
+    parser.add_argument("approach", choices=["id", "no_id"])
+    return parser
+
+
 if __name__ == "__main__":
-    for name in EXPERIMENTS:
-        for rate in EVENT_RATES:
-            do_exp(name, rate, 10)
+    args = init_arg_parse().parse_args()
+    min_rate = int(args.min_ev_rate)
+    max_rate = int(args.max_ev_rate)
+    step = int(args.step_ev_rate)
+    iters = int(args.iterations)
+    approach = args.approach
+
+    CUR_DIR = Path(os.path.realpath(__file__)).parent.absolute()
+    DOCKER_DIR = CUR_DIR.parent.joinpath("docker", "docker-compose.yaml")
+    KGBUILDER_PATH = CUR_DIR.parent.joinpath(
+        "build", "libs", "kgbuilder-0.0.1-SNAPSHOT.jar"
+    ).absolute()
+    # Use static path to be safe
+    # NEO4J_DATA_DIR = CUR_DIR.parent.joinpath("docker", "neo4j", "data")
+    NEO4J_DATA_DIR = "/home/teja/Files/Packages/NetworkEngineeringProject/kgbuilder/docker/neo4j/data"
+    print(f"Script Dir: {CUR_DIR}")
+    print(f"Docker Dir: {DOCKER_DIR}")
+    print(f"Neo4j data Dir: {NEO4J_DATA_DIR}")
+    print(f"KGBuilder Dir: {KGBUILDER_PATH}")
+
+    EVENT_RATES = np.arange(min_rate, max_rate + 1, step)
+    for topo in TOPOLOGY:
+        for flow in FLOW_TUPLE:
+            for rate in EVENT_RATES:
+                do_exp(f"{topo}{flow}", rate, approach, iters)

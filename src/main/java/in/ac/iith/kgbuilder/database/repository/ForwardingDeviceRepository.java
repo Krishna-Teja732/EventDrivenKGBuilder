@@ -5,57 +5,82 @@ import org.springframework.data.neo4j.repository.query.Query;
 
 import in.ac.iith.kgbuilder.database.schema.nodes.ForwardingDevice;
 
-public interface ForwardingDeviceRepository extends Neo4jRepository<ForwardingDevice, Long> {
+public interface ForwardingDeviceRepository extends Neo4jRepository<ForwardingDevice, String> {
 
 	/**
-	 * Creates a switch node with given datapath id
+	 * Creates a ForwardingDevice node with given datapath id
 	 **/
 	@Query("MERGE (:ForwardingDevice {nodeID: $nodeID})")
-	public void createSwitch(Long nodeID);
+	public void createForwardingDevice(String nodeID);
 
 	/**
-	 * Deletes a switch node with given datapath id
+	 * Deletes a ForwardingDevice node with given datapath id
 	 **/
 	@Query("MATCH (s:ForwardingDevice {nodeID: $nodeID})\n"
 			+ "DETACH DELETE s")
-	public void deleteSwitch(Long nodeID);
+	public void deleteForwardingDevice(String nodeID);
 
 	/**
-	 * Adds the FlowRule to the given switch. This function
+	 * Adds the FlowRule to the given ForwardingDevice. This function
 	 * assumes that the FlowRule node alread exists.
 	 **/
-	@Query("MATCH (s:ForwardingDevice {nodeID: $nodeID})\n"
+	@Query("MATCH (s:ForwardingDevice {nodeID: $forwardingDeviceID})\n"
 			+ "MATCH (rule:FlowRule {nodeID: $flowRuleNodeID})\n"
-			+ "MERGE (s)-[r:HasFlowRule {priority: $priority, src: $nodeID, dst: $flowRuleNodeID}]->(rule)")
-	public void addFlowRuleToSwitch(Long nodeID, int priority,
-			Long tableID,
-			String flowRuleNodeID);
+			+ "MERGE (s)-[r:HasFlowRule {priority: $priority, src: $forwardingDeviceID, dst: $flowRuleNodeID}]->(rule)")
+	public void addFlowRuleToForwardingDevice(String forwardingDeviceID, int priority, String flowRuleNodeID);
 
 	/**
-	 * Deletes the flowrule from the the given switch. This function
+	 * Deletes the flowrule from the the given ForwardingDevice. This function
 	 * does not delete the FlowRule Node instead deletes the HasFlowRule relation
 	 * from the ForwardingDevice to the FlowRule
 	 **/
-	@Query("MATCH (s:ForwardingDevice {nodeID: $nodeID})\n"
-			+ "MATCH (s)-[r:HasFlowRule {priority: $priority}]->()-[:HasMatch]->(:FlowMatch {nodeID: $matchNodeID})\n"
-			+ "DELETE r")
-	public void deleteFlowRuleFromSwitchWithMatchID(Long nodeID,
-			int priority,
-			Long tableID,
-			String matchNodeID);
+	@Query("MATCH (s:ForwardingDevice {nodeID: $forwardingDeviceID})\n"
+			+ "MATCH (s)-[r:HasFlowRule {priority: $priority}]->(fr)\n"
+			+ "MATCH (fr)-[HasFlowMatch]->(fm)\n"
+			+ "MATCH (fr)-[:HasFlowAction]->(fa)-[:HasActionType]->(at)\n"
+			+ "MATCH (fm)-[:HasMatchType]->(dst:MatchType {matchField: \"eth_dst\", matchValue: $eth_dst})\n"
+			+ "MATCH (fm)-[:HasMatchType]->(inp:MatchType {matchField: \"in_port\", matchValue: $in_port})\n"
+			+ "DETACH DELETE fr, fm, dst, inp, fa, at")
+	public void deleteFlowRuleDstInp(String forwardingDeviceID, int priority, String eth_dst,
+			String in_port);
 
 	/**
-	 * Deletes the flowrule from the the given switch. This function
+	 * Deletes the flowrule from the the given ForwardingDevice. This function
 	 * does not delete the FlowRule Node instead deletes the HasFlowRule relation
 	 * from the ForwardingDevice to the FlowRule
 	 **/
-	@Query("MATCH (s:ForwardingDevice {nodeID: $nodeID})\n"
+	@Query("MATCH (s:ForwardingDevice {nodeID: $forwardingDeviceID})\n"
+			+ "MATCH (s)-[r:HasFlowRule {priority: $priority}]->(fr)\n"
+			+ "MATCH (fr)-[HasFlowMatch]->(fm)\n"
+			+ "MATCH (fr)-[:HasFlowAction]->(fa)-[:HasActionType]->(at)\n"
+			+ "MATCH (fm)-[:HasMatchType]->(dst:MatchType {matchField: \"eth_dst\", matchValue: $eth_dst})\n"
+			+ "MATCH (fm)-[:HasMatchType]->(src:MatchType {matchField: \"eth_src\", matchValue: $eth_src})\n"
+			+ "DETACH DELETE fr, fm, dst, src, fa, at")
+	public void deleteFlowRuleSrcDst(String forwardingDeviceID, int priority, String eth_dst,
+			String eth_src);
+
+	/**
+	 * Deletes the flowrule from the the given ForwardingDevice. This function
+	 * does not delete the FlowRule Node instead deletes the HasFlowRule relation
+	 * from the ForwardingDevice to the FlowRule
+	 **/
+	@Query("MATCH (s:ForwardingDevice {nodeID: $forwardingDeviceID})\n"
+			+ "MATCH (s)-[r:HasFlowRule {priority: $priority}]->(fr)\n"
+			+ "MATCH (fr)-[HasFlowMatch]->(fm)\n"
+			+ "MATCH (fr)-[:HasFlowAction]->(fa)-[:HasActionType]->(at)\n"
+			+ "MATCH (fm)-[:HasMatchType]->(dst:MatchType {matchField: \"eth_dst\", matchValue: $eth_dst})\n"
+			+ "DETACH DELETE fr, fm, dst, fa, at")
+	public void deleteFlowRuleDst(String forwardingDeviceID, int priority, String eth_dst);
+
+	/**
+	 * Deletes the flowrule from the the given ForwardingDevice. This function
+	 * does not delete the FlowRule Node instead deletes the HasFlowRule relation
+	 * from the ForwardingDevice to the FlowRule
+	 **/
+	@Query("MATCH (s:ForwardingDevice {nodeID: $forwardingDeviceID})\n"
 			+ "MATCH (s)-[r:HasFlowRule {priority: $priority}]->(:FlowRule {nodeID: $flowRuleNodeID})\n"
 			+ "DELETE r")
-	public void deleteFlowRuleFromSwitchWithFlowID(Long nodeID,
-			int priority,
-			Long tableID,
-			String flowRuleNodeID);
+	public void deleteFlowRuleWithFlowID(String forwardingDeviceID, int priority, String flowRuleNodeID);
 
 	/**
 	 * Checks if a FlowRule node with given ID exists
@@ -70,8 +95,8 @@ public interface ForwardingDeviceRepository extends Neo4jRepository<ForwardingDe
 	@Query("MATCH (fmatch:FlowMatch {nodeID: $flowMatchNodeID}) where fmatch is not null\n"
 			+ "MATCH (faction:FlowAction {nodeID: $flowActionNodeID}) where faction is not null\n"
 			+ "MERGE (frule:FlowRule {nodeID: $flowRuleNodeID})\n"
-			+ "MERGE (frule)-[:HasMatch]->(fmatch)\n"
-			+ "MERGE (frule)-[:HasAction]->(faction)\n")
+			+ "MERGE (frule)-[:HasFlowMatch]->(fmatch)\n"
+			+ "MERGE (frule)-[:HasFlowAction]->(faction)\n")
 	public void createFlowRule(String flowRuleNodeID, String flowMatchNodeID, String flowActionNodeID);
 
 	/*
@@ -126,32 +151,34 @@ public interface ForwardingDeviceRepository extends Neo4jRepository<ForwardingDe
 			String flowActionNodeID);
 
 	/*
-	 * Creates ConnectedToSwitch relation from src switch to dst switch. This does
-	 * not create the relation if if the src switch does not exist. If the
-	 * destination switch does not exist, the destination switch node will be
-	 * created and the link is added to it
+	 * Creates ConnectedTo relation from src ForwardingDevice to dst
+	 * ForwardingDevice. This does not create the relation if the src
+	 * ForwardingDevice does not exist. If the destination ForwardingDevice does not
+	 * exist, the destination ForwardingDevice node will be created and the link is
+	 * added to it
 	 */
-	@Query("MATCH (src:ForwardingDevice {nodeID: $src_dpid})\n"
-			+ "MERGE (dst:ForwardingDevice {nodeID: $dst_dpid})\n"
-			+ "MERGE (src)-[link:ConnectedToSwitch {src_port: $src_port, dst_port: $dst_port}]->(dst)")
-	public void createLink(Long src_dpid, Long src_port, Long dst_dpid, Long dst_port);
+	@Query("MATCH (src:ForwardingDevice {nodeID: $srcID})\n"
+			+ "MERGE (dst:ForwardingDevice {nodeID: $dstID})\n"
+			+ "MERGE (src)-[link:ConnectedTo {srcPort: $srcPort, dstPort: $dstPort}]->(dst)")
+	public void createLink(String srcID, Long srcPort, String dstID, Long dstPort);
 
 	/*
-	 * Deletes ConnectedToSwitch relation from src switch to dst switch if it exists
+	 * Deletes ConnectedTo relation from src ForwardingDevice to dst
+	 * ForwardingDevice if it exists
 	 */
-	@Query("MATCH (src:ForwardingDevice {nodeID: $src_dpid}) where src is not null\n"
-			+ "MATCH (dst:ForwardingDevice {nodeID: $dst_dpid}) where dst is not null\n"
-			+ "MATCH (src)-[link:ConnectedToSwitch {src_port: $src_port, dst_port: $dst_port}]->(dst)\n"
+	@Query("MATCH (src:ForwardingDevice {nodeID: $srcID}) where src is not null\n"
+			+ "MATCH (dst:ForwardingDevice {nodeID: $dstID}) where dst is not null\n"
+			+ "MATCH (src)-[link:ConnectedTo {srcPort: $srcPort, dstPort: $dstPort}]->(dst)\n"
 			+ "DELETE link")
-	public void deleteLink(Long src_dpid, Long src_port, Long dst_dpid, Long dst_port);
+	public void deleteLink(String srcID, Long srcPort, String dstID, Long dstPort);
 
 	/*
-	 * Creates ConnectedToSwitch and ConnectedToHost relations between host and
-	 * switch.
+	 * Creates ConnectedTo and ConnectedTo relations between host and
+	 * ForwardingDevice.
 	 */
-	@Query("MATCH (switch:ForwardingDevice {nodeID: $nodeID})\n"
+	@Query("MATCH (fd:ForwardingDevice {nodeID: $forwardingDeviceID})\n"
 			+ "MERGE (host:Host {nodeID: $mac})\n"
-			+ "MERGE (host)-[:ConnectedToSwitch {dst_port: $datapathPort}]->(switch)\n"
-			+ "MERGE (switch)-[:ConnectedToHost {src_port: $datapathPort}]->(host)")
-	public void createHost(String mac, Long nodeID, Long datapathPort);
+			+ "MERGE (host)-[:ConnectedTo {dstPort: $forwardingDevicePort}]->(fd)\n"
+			+ "MERGE (fd)-[:ConnectedTo {srcPort: $forwardingDevicePort}]->(host)")
+	public void createHost(String mac, String forwardingDeviceID, Long forwardingDevicePort);
 }

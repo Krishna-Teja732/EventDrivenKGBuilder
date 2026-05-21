@@ -1,27 +1,8 @@
 import os
 import argparse
-import numpy as np
 import pandas as pd
 from io import TextIOWrapper
-
-TOPOLOGY = [
-    "ktree10",
-    "ktree12",
-]
-
-FLOW_TUPLE = {
-    "ecmpv2_ext": "(eth_dst)",
-    "ecmpv1_ext": "(in_port eth_dst)",
-    "ecmp_ext": "(eth_src eth_dst)",
-}
-
-METRICS = [
-    "ExecutionTime(s)",
-    "QueuingDelay(s)",
-    "TotalTime(s)",
-]
-
-APPROACH = {"id": "HashKG", "no_id": "Baseline"}
+from constants import TOPOLOGY, FLOW_TUPLE, METRICS, APPROACH
 
 
 def init_arg_parse() -> argparse.ArgumentParser:
@@ -29,7 +10,7 @@ def init_arg_parse() -> argparse.ArgumentParser:
         prog="Extract Event Processing Time, Queuing delay and Execution Time for raw data",
         description="Extract event metrics for different event rates for raw data and write it to csv file",
     )
-    parser.add_argument("approach")
+    parser.add_argument("approach", choices=["id", "no_id"])
     parser.add_argument("output_file")
     parser.add_argument("-metrics_dir", default="metrics")
     parser.add_argument("-min_ev_rate", default=300)
@@ -37,16 +18,6 @@ def init_arg_parse() -> argparse.ArgumentParser:
     parser.add_argument("-step_ev_rate", default=100)
 
     return parser
-
-
-def convert_ns_to_ms(data: pd.DataFrame) -> pd.DataFrame:
-    columns = {
-        "ExecutionTime(ns)": "ExecutionTime(ms)",
-    }
-    for column in columns.keys():
-        data[column] = data[column].multiply(pow(10, -6))
-    data = data.rename(columns=columns)
-    return data
 
 
 def convert_ns_to_s(data: pd.DataFrame) -> pd.DataFrame:
@@ -71,13 +42,13 @@ def write_event_delay_stats(
 ):
     for metric in METRICS:
         output_file.write(
-            f"{topo},{FLOW_TUPLE[flow]},{APPROACH[approach]},{rate},{metric},p99,{event_metrics[metric].quantile(0.99)}\n"
+            f"{topology},{FLOW_TUPLE[flow]},{APPROACH[approach]},{rate},{metric},p99,{event_metrics[metric].quantile(0.99)}\n"
         )
         output_file.write(
-            f"{topo},{FLOW_TUPLE[flow]},{APPROACH[approach]},{rate},{metric},mean,{event_metrics[metric].mean()}\n"
+            f"{topology},{FLOW_TUPLE[flow]},{APPROACH[approach]},{rate},{metric},mean,{event_metrics[metric].mean()}\n"
         )
         output_file.write(
-            f"{topo},{FLOW_TUPLE[flow]},{APPROACH[approach]},{rate},{metric},median,{event_metrics[metric].quantile(0.50)}\n"
+            f"{topology},{FLOW_TUPLE[flow]},{APPROACH[approach]},{rate},{metric},median,{event_metrics[metric].quantile(0.50)}\n"
         )
         output_file.flush()
 
@@ -91,9 +62,6 @@ if __name__ == "__main__":
     max_rate = int(args.max_ev_rate)
     step = int(args.step_ev_rate)
     approach = args.approach
-    if approach not in APPROACH.keys():
-        print("Approach can take one of the following values: {id, no_id}")
-        exit(1)
     inp_file_modifier = f"_{approach}"
 
     if not os.path.isfile(output_file):

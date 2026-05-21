@@ -1,11 +1,9 @@
-
-
 ## Scripts: 
 
 ### 1. send\_requests.py
 - Usage
 ```
-simulate_requests [-h] [-rlim RLIM] requests_file
+simulate_requests [-h] [-rlim RLIM] requests_file 
 ```
 - Send events at given event rate to the KG builder 
 - rlim argument is used to fix the max event per second(ev/s) sent to the kgbuilder
@@ -18,7 +16,7 @@ simulate_requests [-h] [-rlim RLIM] requests_file
 ### 2. run\_tests.py
 - Usage
 ```sh
-sudo chrt -r 98 $(which python) ./run_tests.py
+nice -n -20 python ./run_tests.py
 ```
 - Send events for all topologies and for all flow tulpes
 - The metrics generated will be stored in csv files of the format "[<metrics-file>]_[<topolgy>][<flow_tuple>]_[<event-rate>].csv"
@@ -29,10 +27,10 @@ sudo chrt -r 98 $(which python) ./run_tests.py
         - event\_metrics: condensed csv file with time in ns that represents the queuing time, execution time and total time for each event
     - topology: k fat tree with k = 10 and k = 12
     - flow\_tuple:
-        - ecmp: uses tuple (eth\_src, eth\_dst) to identify a flow
-        - ecmpv1: uses tuple (in\_port, eth\_dst) to identify a flow
         - ecmpv1: uses tuple (eth\_dst) to identify a flow
-    - event\_rate: values in {300, 400, ... , 900, 1000}
+        - ecmpv2: uses tuple (in\_port, eth\_dst) to identify a flow
+        - ecmpv3: uses tuple (eth\_src, eth\_dst) to identify a flow
+    - event\_rate: values in {600, 700, 800, 900, 1000}
 
 ### 3. plot\_e2e.py
 - Usage

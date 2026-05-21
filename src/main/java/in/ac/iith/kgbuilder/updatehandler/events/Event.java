@@ -1,7 +1,6 @@
 package in.ac.iith.kgbuilder.updatehandler.events;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
 
 import org.neo4j.driver.exceptions.TransientException;
@@ -12,9 +11,7 @@ import org.springframework.util.StopWatch.TaskInfo;
 
 import in.ac.iith.kgbuilder.database.repository.ForwardingDeviceRepository;
 
-public abstract class Event implements Retryable<List<Pair<String, String>>> {
-
-	protected Long datapathID;
+public abstract class Event implements Retryable<Void> {
 
 	protected final String eventID;
 
@@ -22,22 +19,17 @@ public abstract class Event implements Retryable<List<Pair<String, String>>> {
 
 	protected ForwardingDeviceRepository deviceRepository;
 
-	public Event(Long datapathID, ForwardingDeviceRepository deviceRepository) {
-		this.datapathID = datapathID;
+	public Event(ForwardingDeviceRepository deviceRepository) {
 		this.eventID = UUID.randomUUID().toString();
 		this.stopWatch = new StopWatch();
 		this.deviceRepository = deviceRepository;
 		this.setEventQueued();
 	}
 
-	public abstract List<Pair<String, String>> execute() throws TransientException;
+	public abstract Void execute() throws TransientException;
 
 	public String getEventID() {
 		return eventID;
-	}
-
-	public Long getDatapathID() {
-		return datapathID;
 	}
 
 	public void setEventQueued() {

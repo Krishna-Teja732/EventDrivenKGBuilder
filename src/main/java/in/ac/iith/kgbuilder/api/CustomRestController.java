@@ -25,7 +25,7 @@ import in.ac.iith.kgbuilder.updatehandler.events.*;
 import in.ac.iith.kgbuilder.utils.AsynchronousFileWriter;
 
 @RestController
-@RequestMapping("/ryu/openflow13")
+@RequestMapping("/openflow13")
 public class CustomRestController {
 
 	@Autowired
@@ -46,66 +46,57 @@ public class CustomRestController {
 
 	private Logger logger = LoggerFactory.getLogger(this.getClass());
 
-	@PostMapping("/{datapathID}")
-	private ResponseEntity createSwitch(@PathVariable Long datapathID) {
-		Event event = new CreateSwitchEvent(datapathID, deviceRepository);
-		eventScheduler.createEventQueue(datapathID);
+	@PostMapping("/{forwardingDeviceID}")
+	private ResponseEntity createForwardingDevice(@PathVariable String forwardingDeviceID) {
+		Event event = new CreateForwardingDeviceEvent(forwardingDeviceID, deviceRepository);
 		eventExecutionHandler.createNewThread();
-		return pushEventHelper(event);
+		return pushEventHelper(event, forwardingDeviceID);
 	}
 
-	@DeleteMapping("/{datapathID}")
-	private ResponseEntity deleteSwitch(@PathVariable Long datapathID) {
-		Event event = new DeleteSwitchEvent(datapathID, deviceRepository);
-		return pushEventHelper(event);
+	@DeleteMapping("/{forwardingDeviceID}")
+	private ResponseEntity deleteForwardingDeviceEvent(@PathVariable String forwardingDeviceID) {
+		Event event = new DeleteForwardingDeviceEvent(forwardingDeviceID, deviceRepository);
+		return pushEventHelper(event, forwardingDeviceID);
 	}
 
-	@PostMapping("/{datapathID}/{tableID}/flowrule")
+	@PostMapping("/{forwardingDeviceID}/flowrule")
 	private ResponseEntity createFlowRule(
-			@PathVariable Long datapathID,
-			@PathVariable Long tableID,
+			@PathVariable String forwardingDeviceID,
 			@RequestBody FlowRuleDTO flowRuleDTO) {
-		Event event = new CreateFlowRuleEvent(datapathID, tableID, flowRuleDTO.priority(), flowRuleDTO,
+		Event event = new CreateFlowRuleEvent(forwardingDeviceID, flowRuleDTO.priority(), flowRuleDTO,
 				deviceRepository);
-		return pushEventHelper(event);
+		return pushEventHelper(event, forwardingDeviceID);
 	}
 
-	@DeleteMapping("/{datapathID}/{tableID}/flowrule")
+	@DeleteMapping("/{forwardingDeviceID}/flowrule")
 	private ResponseEntity deleteFlowRule(
-			@PathVariable Long datapathID,
-			@PathVariable Long tableID,
+			@PathVariable String forwardingDeviceID,
 			@RequestBody FlowRuleDTO flowRuleDTO) {
-		Event event = new DeleteFlowRuleEvent(datapathID, tableID, flowRuleDTO.priority(), flowRuleDTO,
+		Event event = new DeleteFlowRuleEvent(forwardingDeviceID, flowRuleDTO.priority(), flowRuleDTO,
 				deviceRepository);
-		return pushEventHelper(event);
+		return pushEventHelper(event, forwardingDeviceID);
 	}
 
 	@PostMapping("/links")
 	private ResponseEntity createLink(@RequestBody LinkDTO linkDTO) {
-		Event event = new CreateLinkEvent(linkDTO.src_port().datapathID(), linkDTO, deviceRepository);
-		return pushEventHelper(event);
+		Event event = new CreateLinkEvent(linkDTO, deviceRepository);
+		return pushEventHelper(event, linkDTO.src_port().forwardingDeviceID());
 	}
 
 	@DeleteMapping("/links")
 	private ResponseEntity deleteLink(@RequestBody LinkDTO linkDTO) {
-		Event event = new DeleteLinkEvent(linkDTO.src_port().datapathID(), linkDTO, deviceRepository);
-		return pushEventHelper(event);
+		Event event = new DeleteLinkEvent(linkDTO, deviceRepository);
+		return pushEventHelper(event, linkDTO.src_port().forwardingDeviceID());
 	}
 
 	@PostMapping("/hosts")
 	private ResponseEntity createHost(@RequestBody HostDTO hostDTO) {
-		Event event = new CreateHostEvent(hostDTO.port().datapathID(), hostDTO, deviceRepository);
-		return pushEventHelper(event);
+		Event event = new CreateHostEvent(hostDTO, deviceRepository);
+		return pushEventHelper(event, hostDTO.port().forwardingDeviceID());
 	}
 
-	private ResponseEntity pushEventHelper(Event event) {
-		try {
-			eventScheduler.pushEventAsync(event.getDatapathID(), event);
-		} catch (NullPointerException exception) {
-			this.logger.warn("Event queue does not exist", exception);
-			return ResponseEntity.badRequest()
-					.body(String.format("Switch with DPID {} not created", event.getDatapathID()));
-		}
+	private ResponseEntity pushEventHelper(Event event, String forwardingDeviceID) {
+		eventScheduler.pushEvent(forwardingDeviceID, event);
 		if (debugEnabled) {
 			eventInfoFile.write(String.format("%s,%s,%s,%s\n", Instant.now(), event.getEventID(),
 					event.getClass().getSimpleName(), "Queued"));
