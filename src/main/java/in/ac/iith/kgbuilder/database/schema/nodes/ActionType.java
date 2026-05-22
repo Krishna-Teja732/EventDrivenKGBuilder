@@ -1,8 +1,8 @@
 package in.ac.iith.kgbuilder.database.schema.nodes;
 
 import java.util.Objects;
+import java.util.UUID;
 
-import org.apache.commons.codec.digest.DigestUtils;
 import org.springframework.data.neo4j.core.schema.Id;
 import org.springframework.data.neo4j.core.schema.Node;
 
@@ -17,7 +17,7 @@ public class ActionType {
 	private String actionAttribute;
 
 	public ActionType(String actionType, String actionAttribute) {
-		this.nodeID = DigestUtils.sha256Hex(actionType + ":" + actionAttribute);
+		this.nodeID = UUID.randomUUID().toString();
 		this.actionType = actionType;
 		this.actionAttribute = actionAttribute;
 	}

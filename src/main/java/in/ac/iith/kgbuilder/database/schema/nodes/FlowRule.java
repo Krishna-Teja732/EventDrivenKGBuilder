@@ -1,8 +1,8 @@
 package in.ac.iith.kgbuilder.database.schema.nodes;
 
 import java.util.Objects;
+import java.util.UUID;
 
-import org.apache.commons.codec.digest.DigestUtils;
 import org.springframework.data.neo4j.core.schema.Id;
 import org.springframework.data.neo4j.core.schema.Node;
 import org.springframework.data.neo4j.core.schema.Relationship;
@@ -21,7 +21,7 @@ public class FlowRule {
 	private FlowAction flowAction;
 
 	public FlowRule(FlowMatch flowMatch, FlowAction flowAction) {
-		this.nodeID = DigestUtils.sha256Hex(flowMatch.getNodeID() + ":" + flowAction.getNodeID());
+		this.nodeID = UUID.randomUUID().toString();
 		this.flowMatch = flowMatch;
 		this.flowAction = flowAction;
 	}

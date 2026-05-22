@@ -2,8 +2,8 @@ package in.ac.iith.kgbuilder.database.schema.nodes;
 
 import java.util.ArrayList;
 import java.util.Objects;
+import java.util.UUID;
 
-import org.apache.commons.codec.digest.DigestUtils;
 import org.springframework.data.neo4j.core.schema.Id;
 import org.springframework.data.neo4j.core.schema.Node;
 import org.springframework.data.neo4j.core.schema.Relationship;
@@ -21,17 +21,8 @@ public class FlowAction {
 	private ArrayList<HasActionType> hasActionTypes;
 
 	public FlowAction(ArrayList<HasActionType> hasActionTypes) {
-		this.nodeID = buildNodeID(hasActionTypes);
+		this.nodeID = UUID.randomUUID().toString();
 		this.hasActionTypes = hasActionTypes;
-	}
-
-	private String buildNodeID(ArrayList<HasActionType> actionTypes) {
-		StringBuilder builder = new StringBuilder();
-		for (HasActionType hasActionType : actionTypes) {
-			builder.append(hasActionType.getOrder() + ":" + hasActionType.getActionType().getNodeID()
-					+ ":");
-		}
-		return DigestUtils.sha256Hex(builder.toString());
 	}
 
 	public String getNodeID() {

@@ -1,8 +1,8 @@
 package in.ac.iith.kgbuilder.database.schema.nodes;
 
 import java.util.Objects;
+import java.util.UUID;
 
-import org.apache.commons.codec.digest.DigestUtils;
 import org.springframework.data.neo4j.core.schema.Id;
 import org.springframework.data.neo4j.core.schema.Node;
 
@@ -17,7 +17,7 @@ public class MatchType {
 	private String matchValue;
 
 	public MatchType(String matchField, String matchValue) {
-		this.nodeID = DigestUtils.sha256Hex(matchField + ":" + matchValue);
+		this.nodeID = UUID.randomUUID().toString();
 		this.matchField = matchField;
 		this.matchValue = matchValue;
 	}

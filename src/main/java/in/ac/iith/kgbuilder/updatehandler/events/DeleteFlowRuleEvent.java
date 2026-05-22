@@ -15,10 +15,25 @@ public class DeleteFlowRuleEvent extends FlowRuleEvent {
 
 	@Override
 	public Void execute() {
+		String eth_src = "", eth_dst = "", in_port = "";
 		FlowRule flowRule = this.mapToFlowRule();
-		deviceRepository.deleteFlowRuleWithFlowID(forwardingDeviceID,
-				priority,
-				flowRule.getNodeID());
+
+		for (var mt : flowRule.getFlowMatch().getMatchTypes()) {
+			switch (mt.getMatchField()) {
+				case "eth_src" -> eth_src = mt.getMatchValue();
+				case "eth_dst" -> eth_dst = mt.getMatchValue();
+				case "in_port" -> in_port = mt.getMatchValue();
+			}
+		}
+
+		if (!eth_src.equals("")) {
+			deviceRepository.deleteFlowRuleSrcDst(forwardingDeviceID, priority, eth_dst, eth_src);
+		} else if (!in_port.equals("")) {
+			deviceRepository.deleteFlowRuleDstInp(forwardingDeviceID, priority, eth_dst, in_port);
+		} else {
+			deviceRepository.deleteFlowRuleDst(forwardingDeviceID, priority, eth_dst);
+		}
+
 		return null;
 	}
 

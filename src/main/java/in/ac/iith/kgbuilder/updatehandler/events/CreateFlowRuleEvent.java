@@ -23,34 +23,27 @@ public class CreateFlowRuleEvent extends FlowRuleEvent {
 		FlowMatch flowMatch = flowRule.getFlowMatch();
 		FlowAction flowAction = flowRule.getFlowAction();
 
-		if (!deviceRepository.flowRuleExists(flowRule.getNodeID())) {
+		deviceRepository.createFlowMatch(flowMatch.getNodeID());
 
-			if (!deviceRepository.flowMatchExists(flowMatch.getNodeID())) {
-				deviceRepository.createFlowMatch(flowMatch.getNodeID());
-
-				for (MatchType matchType : flowMatch.getMatchTypes()) {
-					deviceRepository.createMatchType(matchType.getMatchField(),
-							matchType.getMatchValue(), matchType.getNodeID(),
-							flowMatch.getNodeID());
-				}
-			}
-
-			if (!deviceRepository.flowActionExists(flowAction.getNodeID())) {
-				deviceRepository.createFlowAction(flowAction.getNodeID());
-
-				for (HasActionType hasActionType : flowAction.getHasActionTypes()) {
-					ActionType actionType = hasActionType.getActionType();
-					int order = hasActionType.getOrder();
-					deviceRepository.createActionType(actionType.getActionType(),
-							actionType.getActionAttribute(),
-							actionType.getNodeID(), order, flowAction.getNodeID());
-				}
-			}
-
-			deviceRepository.createFlowRule(flowRule.getNodeID(),
-					flowMatch.getNodeID(),
-					flowAction.getNodeID());
+		for (MatchType matchType : flowMatch.getMatchTypes()) {
+			deviceRepository.createMatchType(matchType.getMatchField(),
+					matchType.getMatchValue(), matchType.getNodeID(),
+					flowMatch.getNodeID());
 		}
+
+		deviceRepository.createFlowAction(flowAction.getNodeID());
+
+		for (HasActionType hasActionType : flowAction.getHasActionTypes()) {
+			ActionType actionType = hasActionType.getActionType();
+			int order = hasActionType.getOrder();
+			deviceRepository.createActionType(actionType.getActionType(),
+					actionType.getActionAttribute(),
+					actionType.getNodeID(), order, flowAction.getNodeID());
+		}
+
+		deviceRepository.createFlowRule(flowRule.getNodeID(),
+				flowMatch.getNodeID(),
+				flowAction.getNodeID());
 
 		deviceRepository.addFlowRuleToForwardingDevice(forwardingDeviceID, priority, flowRule.getNodeID());
 

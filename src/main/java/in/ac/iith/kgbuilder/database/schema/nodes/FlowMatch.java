@@ -2,8 +2,8 @@ package in.ac.iith.kgbuilder.database.schema.nodes;
 
 import java.util.HashSet;
 import java.util.Objects;
+import java.util.UUID;
 
-import org.apache.commons.codec.digest.DigestUtils;
 import org.springframework.data.neo4j.core.schema.Id;
 import org.springframework.data.neo4j.core.schema.Node;
 import org.springframework.data.neo4j.core.schema.Relationship;
@@ -19,18 +19,8 @@ public class FlowMatch {
 	private HashSet<MatchType> matchTypes;
 
 	public FlowMatch(HashSet<MatchType> matchTypes) {
-		this.nodeID = buildNodeID(matchTypes);
+		this.nodeID = UUID.randomUUID().toString();
 		this.matchTypes = matchTypes;
-	}
-
-	private String buildNodeID(HashSet<MatchType> matchTypes) {
-		StringBuilder builder = new StringBuilder();
-
-		for (MatchType matchType : matchTypes) {
-			builder.append(matchType.getNodeID() + ":");
-		}
-
-		return DigestUtils.sha256Hex(builder.toString());
 	}
 
 	public String getNodeID() {
