@@ -32,7 +32,7 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-log4j2'
 
 	// For efficient queue implementations
-	implementation 'org.jctools:jctools-core:4.0.6'
+	implementation 'org.jctools:jctools-core-jdk11:4.0.6'
 
 	// Tests
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'

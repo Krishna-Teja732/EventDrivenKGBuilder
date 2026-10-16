@@ -5,17 +5,15 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.concurrent.Semaphore;
 
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.LogManager;
-import org.jctools.queues.atomic.MpscLinkedAtomicQueue;
+import org.jctools.queues.varhandle.MpscBlockingConsumerVarHandleArrayQueue;
 
 public class AsynchronousFileWriter extends Thread {
 
-	private final MpscLinkedAtomicQueue<String> logsList = new MpscLinkedAtomicQueue<>();
-
-	private final Semaphore logCount = new Semaphore(0);
+	private final MpscBlockingConsumerVarHandleArrayQueue<String> logsList = new MpscBlockingConsumerVarHandleArrayQueue<>(
+			4096);
 
 	private final Logger logger = LogManager.getLogger(this.getClass());
 
@@ -39,21 +37,16 @@ public class AsynchronousFileWriter extends Thread {
 
 	public void write(String message) {
 		logsList.offer(message);
-		logCount.release();
 	}
 
 	@Override
 	public void run() {
 		while (true) {
 			try {
-				logCount.acquire();
-				String message = logsList.poll();
+				String message = logsList.take();
 				fileWriter.write(message);
-			} catch (InterruptedException e) {
-				logger.error("Cannot write debug logs to file", e);
-				break;
 			} catch (Exception e) {
-				logger.error("Cannot write debug logs to file", e);
+				logger.error("Cannot write debug logs to file: ", e);
 				break;
 			}
 		}
