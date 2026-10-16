@@ -1,25 +1,30 @@
 package in.ac.iith.kgbuilder.updatehandler.events;
 
+import org.springframework.core.retry.RetryTemplate;
+
 import in.ac.iith.kgbuilder.api.dto.link.LinkDTO;
 import in.ac.iith.kgbuilder.api.dto.link.PortDTO;
 import in.ac.iith.kgbuilder.database.repository.ForwardingDeviceRepository;
+import in.ac.iith.kgbuilder.utils.AsynchronousLogger;
 
 public class DeleteLinkEvent extends Event {
 	private final LinkDTO linkDTO;
 
-	public DeleteLinkEvent(LinkDTO linkDTO, ForwardingDeviceRepository deviceRepository) {
-		super(deviceRepository);
+	public DeleteLinkEvent(LinkDTO linkDTO,
+			ForwardingDeviceRepository deviceRepository,
+			RetryTemplate retryTemplate,
+			AsynchronousLogger metricsLogger,
+			AsynchronousLogger infoLogger) {
+		super(deviceRepository, retryTemplate, metricsLogger, infoLogger);
 		this.linkDTO = linkDTO;
 	}
 
 	@Override
-	public Void execute() {
+	public void doWork() {
 		PortDTO src = linkDTO.src_port();
 		PortDTO dst = linkDTO.dst_port();
 		deviceRepository.deleteLink(src.forwardingDeviceID(), src.port_no(), dst.forwardingDeviceID(),
 				dst.port_no());
-
-		return null;
 	}
 
 }

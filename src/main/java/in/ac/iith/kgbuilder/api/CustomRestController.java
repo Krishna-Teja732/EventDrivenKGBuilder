@@ -1,13 +1,9 @@
 package in.ac.iith.kgbuilder.api;
 
-import java.time.Instant;
-
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.LogManager;
 import org.springframework.http.ResponseEntity;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -18,44 +14,32 @@ import org.springframework.web.bind.annotation.RequestBody;
 import in.ac.iith.kgbuilder.api.dto.link.HostDTO;
 import in.ac.iith.kgbuilder.api.dto.link.LinkDTO;
 import in.ac.iith.kgbuilder.api.dto.flowrule.FlowRuleDTO;
-import in.ac.iith.kgbuilder.database.repository.ForwardingDeviceRepository;
-import in.ac.iith.kgbuilder.updatehandler.EventExecutionHandler;
-import in.ac.iith.kgbuilder.updatehandler.EventScheduler;
-import in.ac.iith.kgbuilder.updatehandler.events.*;
-import in.ac.iith.kgbuilder.utils.AsynchronousFileWriter;
+import in.ac.iith.kgbuilder.updatehandler.EventRouter;
+import in.ac.iith.kgbuilder.updatehandler.events.Event;
+import in.ac.iith.kgbuilder.updatehandler.events.EventFactory;
 
 @RestController
 @RequestMapping("/openflow13")
 public class CustomRestController {
 
 	@Autowired
-	private EventScheduler eventScheduler;
+	private EventRouter eventRouter;
 
 	@Autowired
-	private EventExecutionHandler eventExecutionHandler;
+	private EventFactory eventFactory;
 
-	@Autowired
-	private ForwardingDeviceRepository deviceRepository;
-
-	@Autowired
-	@Qualifier("eventInfoFile")
-	private AsynchronousFileWriter eventInfoFile;
-
-	@Value("${event.debug:false}")
-	private boolean debugEnabled;
-
-	private final Logger logger = LogManager.getLogger(this.getClass());
+	private Logger logger = LogManager.getLogger(CustomRestController.class);
 
 	@PostMapping("/{forwardingDeviceID}")
 	private ResponseEntity createForwardingDevice(@PathVariable String forwardingDeviceID) {
-		Event event = new CreateForwardingDeviceEvent(forwardingDeviceID, deviceRepository);
-		eventExecutionHandler.createNewThread();
+		Event event = eventFactory.createForwardingDeviceEvent(forwardingDeviceID);
+		eventRouter.createEventPipeline(forwardingDeviceID);
 		return pushEventHelper(event, forwardingDeviceID);
 	}
 
 	@DeleteMapping("/{forwardingDeviceID}")
 	private ResponseEntity deleteForwardingDeviceEvent(@PathVariable String forwardingDeviceID) {
-		Event event = new DeleteForwardingDeviceEvent(forwardingDeviceID, deviceRepository);
+		Event event = eventFactory.deleteForwardingDeviceEvent(forwardingDeviceID);
 		return pushEventHelper(event, forwardingDeviceID);
 	}
 
@@ -63,8 +47,7 @@ public class CustomRestController {
 	private ResponseEntity createFlowRule(
 			@PathVariable String forwardingDeviceID,
 			@RequestBody FlowRuleDTO flowRuleDTO) {
-		Event event = new CreateFlowRuleEvent(forwardingDeviceID, flowRuleDTO.priority(), flowRuleDTO,
-				deviceRepository);
+		Event event = eventFactory.createFlowRuleEvent(forwardingDeviceID, flowRuleDTO);
 		return pushEventHelper(event, forwardingDeviceID);
 	}
 
@@ -72,35 +55,35 @@ public class CustomRestController {
 	private ResponseEntity deleteFlowRule(
 			@PathVariable String forwardingDeviceID,
 			@RequestBody FlowRuleDTO flowRuleDTO) {
-		Event event = new DeleteFlowRuleEvent(forwardingDeviceID, flowRuleDTO.priority(), flowRuleDTO,
-				deviceRepository);
+		Event event = eventFactory.deleteFlowRuleEvent(forwardingDeviceID, flowRuleDTO);
 		return pushEventHelper(event, forwardingDeviceID);
 	}
 
 	@PostMapping("/links")
 	private ResponseEntity createLink(@RequestBody LinkDTO linkDTO) {
-		Event event = new CreateLinkEvent(linkDTO, deviceRepository);
+		Event event = eventFactory.createLinkEvent(linkDTO);
 		return pushEventHelper(event, linkDTO.src_port().forwardingDeviceID());
 	}
 
 	@DeleteMapping("/links")
 	private ResponseEntity deleteLink(@RequestBody LinkDTO linkDTO) {
-		Event event = new DeleteLinkEvent(linkDTO, deviceRepository);
+		Event event = eventFactory.deleteLinkEvent(linkDTO);
 		return pushEventHelper(event, linkDTO.src_port().forwardingDeviceID());
 	}
 
 	@PostMapping("/hosts")
 	private ResponseEntity createHost(@RequestBody HostDTO hostDTO) {
-		Event event = new CreateHostEvent(hostDTO, deviceRepository);
+		Event event = eventFactory.createHostEvent(hostDTO);
 		return pushEventHelper(event, hostDTO.port().forwardingDeviceID());
 	}
 
 	private ResponseEntity pushEventHelper(Event event, String forwardingDeviceID) {
-		eventScheduler.pushEvent(forwardingDeviceID, event);
-		if (debugEnabled) {
-			eventInfoFile.write(String.format("%s,%s,%s,%s\n", Instant.now(), event.getEventID(),
-					event.getClass().getSimpleName(), "Queued"));
+		if (!eventRouter.pushEvent(event, forwardingDeviceID)) {
+			this.logger.warn("Event queues are full, events are dropped");
+			// Too many requests, throttle sender
+			return ResponseEntity.status(429).build();
 		}
+
 		return ResponseEntity.ok().build();
 	}
 }

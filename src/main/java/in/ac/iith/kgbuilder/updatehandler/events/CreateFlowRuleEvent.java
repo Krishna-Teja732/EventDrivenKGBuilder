@@ -1,5 +1,7 @@
 package in.ac.iith.kgbuilder.updatehandler.events;
 
+import org.springframework.core.retry.RetryTemplate;
+
 import in.ac.iith.kgbuilder.api.dto.flowrule.FlowRuleDTO;
 import in.ac.iith.kgbuilder.database.schema.nodes.FlowMatch;
 import in.ac.iith.kgbuilder.database.schema.nodes.MatchType;
@@ -8,17 +10,23 @@ import in.ac.iith.kgbuilder.database.schema.nodes.FlowAction;
 import in.ac.iith.kgbuilder.database.schema.nodes.FlowRule;
 import in.ac.iith.kgbuilder.database.schema.relations.HasActionType;
 import in.ac.iith.kgbuilder.database.repository.ForwardingDeviceRepository;
+import in.ac.iith.kgbuilder.utils.AsynchronousLogger;
 
 public class CreateFlowRuleEvent extends FlowRuleEvent {
 
 	public CreateFlowRuleEvent(String forwardingDeviceID,
 			int priority,
-			FlowRuleDTO flowRuleDTO, ForwardingDeviceRepository deviceRepository) {
-		super(forwardingDeviceID, priority, flowRuleDTO, deviceRepository);
+			FlowRuleDTO flowRuleDTO,
+			ForwardingDeviceRepository deviceRepository,
+			RetryTemplate retryTemplate,
+			AsynchronousLogger metricsLogger,
+			AsynchronousLogger infoLogger) {
+		super(forwardingDeviceID, priority, flowRuleDTO, deviceRepository, retryTemplate, metricsLogger,
+				infoLogger);
 	}
 
 	@Override
-	public Void execute() {
+	public void doWork() {
 		FlowRule flowRule = this.mapToFlowRule();
 		FlowMatch flowMatch = flowRule.getFlowMatch();
 		FlowAction flowAction = flowRule.getFlowAction();
@@ -53,8 +61,6 @@ public class CreateFlowRuleEvent extends FlowRuleEvent {
 		}
 
 		deviceRepository.addFlowRuleToForwardingDevice(forwardingDeviceID, priority, flowRule.getNodeID());
-
-		return null;
 	}
 
 }
