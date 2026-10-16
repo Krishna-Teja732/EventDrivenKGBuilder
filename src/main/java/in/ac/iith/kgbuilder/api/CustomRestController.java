@@ -2,8 +2,8 @@ package in.ac.iith.kgbuilder.api;
 
 import java.time.Instant;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
 import org.springframework.http.ResponseEntity;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -44,7 +44,7 @@ public class CustomRestController {
 	@Value("${event.debug:false}")
 	private boolean debugEnabled;
 
-	private Logger logger = LoggerFactory.getLogger(this.getClass());
+	private final Logger logger = LogManager.getLogger(this.getClass());
 
 	@PostMapping("/{forwardingDeviceID}")
 	private ResponseEntity createForwardingDevice(@PathVariable String forwardingDeviceID) {

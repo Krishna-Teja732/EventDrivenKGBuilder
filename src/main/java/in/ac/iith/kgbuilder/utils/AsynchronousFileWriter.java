@@ -7,8 +7,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.Semaphore;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
 import org.jctools.queues.atomic.MpscLinkedAtomicQueue;
 
 public class AsynchronousFileWriter extends Thread {
@@ -17,7 +17,7 @@ public class AsynchronousFileWriter extends Thread {
 
 	private final Semaphore logCount = new Semaphore(0);
 
-	private final Logger logger = LoggerFactory.getLogger(this.getClass());
+	private final Logger logger = LogManager.getLogger(this.getClass());
 
 	private boolean fileExists = true;
 

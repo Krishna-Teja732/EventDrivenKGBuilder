@@ -9,8 +9,8 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
 import org.springframework.data.util.Pair;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,7 +28,7 @@ public class EventScheduler {
 	public EventScheduler(@Value("${scheduler.fair}") boolean lockIsFair) {
 		this.eventQueueMap = new ConcurrentHashMap<>();
 		this.schedule = new Schedule(lockIsFair);
-		this.logger = LoggerFactory.getLogger(this.getClass());
+		this.logger = LogManager.getLogger(this.getClass());
 	}
 
 	public boolean pushEvent(String queueID, Event event) {

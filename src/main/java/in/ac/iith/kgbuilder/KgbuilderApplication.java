@@ -5,8 +5,8 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
 import org.neo4j.driver.Driver;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.SpringApplication;
@@ -22,7 +22,7 @@ public class KgbuilderApplication {
 	@Value("${database.reset:false}")
 	boolean resetDatabase;
 
-	private static Logger logger = LoggerFactory.getLogger(KgbuilderApplication.class);
+	private final static Logger logger = LogManager.getLogger(KgbuilderApplication.class);
 
 	public static void main(String[] args) {
 		ConfigurableApplicationContext context = SpringApplication.run(KgbuilderApplication.class, args);
