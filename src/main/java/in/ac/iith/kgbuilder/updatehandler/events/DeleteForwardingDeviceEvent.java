@@ -1,20 +1,26 @@
 package in.ac.iith.kgbuilder.updatehandler.events;
 
+import org.springframework.core.retry.RetryTemplate;
+
 import in.ac.iith.kgbuilder.database.repository.ForwardingDeviceRepository;
+import in.ac.iith.kgbuilder.utils.AsynchronousLogger;
 
 public class DeleteForwardingDeviceEvent extends Event {
 
 	private final String forwardingDeviceID;
 
-	public DeleteForwardingDeviceEvent(String forwardingDeviceID, ForwardingDeviceRepository deviceRepository) {
-		super(deviceRepository);
+	public DeleteForwardingDeviceEvent(String forwardingDeviceID,
+			ForwardingDeviceRepository deviceRepository,
+			RetryTemplate retryTemplate,
+			AsynchronousLogger metricsLogger,
+			AsynchronousLogger infoLogger) {
+		super(deviceRepository, retryTemplate, metricsLogger, infoLogger);
 		this.forwardingDeviceID = forwardingDeviceID;
 	}
 
 	@Override
-	public Void execute() {
+	public void doWork() {
 		deviceRepository.deleteForwardingDevice(forwardingDeviceID);
-		return null;
 	}
 
 }

@@ -3,7 +3,7 @@
 ### 1. send\_requests.py
 - Usage
 ```
-simulate_requests [-h] [-rlim RLIM] requests_file 
+nice -n -20 python ./send_requests.py [-h] [-rlim RLIM] requests_file 
 ```
 - Send events at given event rate to the KG builder 
 - rlim argument is used to fix the max event per second(ev/s) sent to the kgbuilder
@@ -60,4 +60,4 @@ python ./extract_metrics.py [-h] [-metrics_dir METRICS_DIR] [-min_ev_rate MIN_EV
 
 
 ### 5. plot\_event\_latency.py
-- Line plots showing the p99, median and average Metric that is obtained from extra\_metrics.py
+- Line plots showing the p99, median and average Metric that is obtained from extract\_metrics.py

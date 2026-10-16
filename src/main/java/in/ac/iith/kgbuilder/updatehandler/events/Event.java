@@ -4,48 +4,102 @@ import java.time.Instant;
 import java.util.UUID;
 
 import org.neo4j.driver.exceptions.TransientException;
+import org.springframework.core.retry.RetryException;
+import org.springframework.core.retry.RetryTemplate;
 import org.springframework.core.retry.Retryable;
-import org.springframework.data.util.Pair;
 import org.springframework.util.StopWatch;
 import org.springframework.util.StopWatch.TaskInfo;
 
 import in.ac.iith.kgbuilder.database.repository.ForwardingDeviceRepository;
+import in.ac.iith.kgbuilder.utils.AsynchronousLogger;
 
 public abstract class Event implements Retryable<Void> {
 
-	protected final String eventID;
+	private final String eventID;
 
-	protected final StopWatch stopWatch;
+	private final StopWatch stopWatch;
 
-	protected ForwardingDeviceRepository deviceRepository;
+	protected final ForwardingDeviceRepository deviceRepository;
 
-	public Event(ForwardingDeviceRepository deviceRepository) {
+	private final AsynchronousLogger metricsLogger;
+
+	private final AsynchronousLogger infoLogger;
+
+	private final RetryTemplate retryTemplate;
+
+	public Event(ForwardingDeviceRepository deviceRepository,
+			RetryTemplate retryTemplate,
+			AsynchronousLogger metricsLogger,
+			AsynchronousLogger infoLogger) {
 		this.eventID = UUID.randomUUID().toString();
 		this.stopWatch = new StopWatch();
 		this.deviceRepository = deviceRepository;
+		this.infoLogger = infoLogger;
+		this.metricsLogger = metricsLogger;
+		this.retryTemplate = retryTemplate;
 		this.setEventQueued();
 	}
 
-	public abstract Void execute() throws TransientException;
+	protected abstract void doWork() throws TransientException;
+
+	public Void execute() throws TransientException {
+		doWork();
+		return null;
+	}
+
+	public final void doWorkWithRetries() throws RetryException {
+		this.setEventExecutionStart();
+		boolean completed = false;
+		try {
+			retryTemplate.execute(this);
+			completed = true;
+		} finally {
+			if (completed) {
+				this.setEventComplete();
+			} else {
+				this.setEventFailed();
+			}
+		}
+	}
 
 	public String getEventID() {
 		return eventID;
 	}
 
-	public void setEventQueued() {
+	private void setEventQueued() {
+		infoLogger.write(String.format("%s,%s,%s,%s\n", Instant.now(), getEventID(),
+				this.getClass().getSimpleName(), "Queued"));
+
 		stopWatch.start("queued");
 	}
 
-	public void setEventExecutionStart() {
+	private void setEventExecutionStart() {
 		stopWatch.stop();
+
+		infoLogger.write(String.format("%s,%s,%s,%s\n", Instant.now(),
+				getEventID(), getClass().getSimpleName(),
+				"Processing"));
+
 		stopWatch.start("executing");
 	}
 
-	public void setEventComplete() {
+	private void setEventComplete() {
 		stopWatch.stop();
+		infoLogger.write(String.format("%s,%s,%s,%s\n", Instant.now(),
+				getEventID(), getClass().getSimpleName(),
+				"Finished"));
+		metricsLogger.write(getExecutionTimeSummary());
 	}
 
-	public String getExecutionTimeSummary() {
+	private void setEventFailed() {
+		stopWatch.stop();
+		infoLogger.write(String.format("%s,%s,%s,%s\n", Instant.now(),
+				getEventID(), getClass().getSimpleName(),
+				"Failed"));
+		metricsLogger.write(getExecutionTimeSummary());
+	}
+
+	private String getExecutionTimeSummary() {
 		StringBuilder result = new StringBuilder();
 		result.append(Instant.now().toString())
 				.append(',')

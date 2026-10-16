@@ -1,20 +1,19 @@
 package in.ac.iith.kgbuilder;
 
-import java.io.IOException;
-import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.time.Duration;
 import java.util.List;
 
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.LogManager;
-import org.neo4j.driver.Driver;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Bean;
-
-import in.ac.iith.kgbuilder.utils.AsynchronousFileWriter;
+import org.springframework.core.retry.RetryPolicy;
+import org.springframework.core.retry.RetryTemplate;
+import org.neo4j.driver.Driver;
+import org.neo4j.driver.exceptions.TransientException;
 
 @SpringBootApplication
 public class KgbuilderApplication {
@@ -71,27 +70,31 @@ public class KgbuilderApplication {
 		}
 	}
 
-	@Bean(name = "eventMetricsFile", destroyMethod = "close")
-	public AsynchronousFileWriter debugEventsMetrics(@Value("${event.debug.output.dir}") String outputDir)
-			throws IOException {
-		Path outputFilePath = Paths.get(outputDir, "event_metrics.csv").toAbsolutePath();
-		AsynchronousFileWriter writer = new AsynchronousFileWriter(outputFilePath, true);
-		writer.start();
-		if (!writer.fileExists()) {
-			writer.write("TimeStamp,EventID,EventType,QueuingDelay(ns),ExecutionTime(ns),TotalTime(ns)\n");
-		}
-		return writer;
-	}
+	@Bean(name = "eventRetryTemplate")
+	public RetryTemplate createEventRetryPolicy(
+			@Value("${event.retry.maxtries}") int maxtries,
+			@Value("${event.retry.delay}") int delay,
+			@Value("${event.retry.jitter}") int jitter,
+			@Value("${event.retry.multiplier}") float multiplier,
+			@Value("${event.retry.maxdelay}") int maxdelay) {
 
-	@Bean(name = "eventInfoFile", destroyMethod = "close")
-	public AsynchronousFileWriter debugEventsInfo(@Value("${event.debug.output.dir}") String outputDir)
-			throws IOException {
-		Path outputFilePath = Paths.get(outputDir, "event_info.csv").toAbsolutePath();
-		AsynchronousFileWriter writer = new AsynchronousFileWriter(outputFilePath, true);
-		writer.start();
-		if (!writer.fileExists()) {
-			writer.write("TimeStamp,EventID,EventType,EventPhase\n");
-		}
-		return writer;
+		var policy = RetryPolicy.builder()
+				.predicate((exception) -> {
+					for (Throwable e = exception; e != null; e = e.getCause()) {
+						if (e instanceof TransientException)
+							return true;
+						if (e.getCause() == e)
+							break;
+					}
+					return false;
+				})
+				.maxRetries(maxtries)
+				.delay(Duration.ofMillis(delay))
+				.jitter(Duration.ofMillis(jitter))
+				.multiplier(multiplier)
+				.maxDelay(Duration.ofMillis(maxdelay))
+				.build();
+
+		return new RetryTemplate(policy);
 	}
 }
