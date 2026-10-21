@@ -6,9 +6,8 @@
 nice -n -20 python ./send_requests.py [-h] [-rlim RLIM] requests_file 
 ```
 - Send events at given event rate to the KG builder 
+- For each device a new process and a connection is created to send the requests
 - rlim argument is used to fix the max event per second(ev/s) sent to the kgbuilder
-    - by default event rate starts at 1 ev/s and doubles till the rlim value specifed
-    - Example: -rlim=32, the value of rlim at each second is [1, 2, 4, 8, 16, 32, 32, 32, 32 ....]
     - if rlim is not specified, send requests at max rate possible
 - requests\_file is the file containing the events which is generated using the controller
     - For consistency the events are generated once by the controller and stored in events folder 
