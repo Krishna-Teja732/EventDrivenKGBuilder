@@ -1,88 +1,114 @@
 import json
 import argparse
-from concurrent.futures import ProcessPoolExecutor
-from requests import Session, session as create_session
+from time import monotonic, sleep
+from multiprocessing import Process, Barrier, Value
+from requests import session as create_session
 from requests.adapters import HTTPAdapter
-from time import sleep, time
 
 
-def send_request(session: Session, method: str, url: str, body: dict):
-    match method:
-        case "post":
-            session.post(url=url, json=body)
-        case "delete":
-            session.delete(url=url, json=body)
+def find_dev_id_from_url(url: str, body: dict) -> int:
+    start_ind = 33
+    end_ind = url.find("/", start_ind)
+    if end_ind == -1:
+        end_ind = len(url)
+    # all create/delete - switch/flow rule events
+    if str.isdigit(url[start_ind]):
+        return int(url[start_ind:end_ind])
+
+    # all link and host events
+    ev_type = url[start_ind:end_ind]
+    if ev_type == "links":
+        return body["src"]["dpid"]
+
+    return body["port"]["dpid"]
 
 
-def read_file(mod: str) -> list[dict]:
+def format_inp_line(val: str) -> tuple[int, tuple]:
+    sep_index1 = val.index(",")
+    sep_index2 = val.find(",", sep_index1 + 1)
+    record = [val[:sep_index1], val[sep_index1 + 1 : sep_index2], dict()]
+    if sep_index2 != -1:
+        record[2] = json.loads(val[sep_index2 + 1 :].rstrip("\n").replace("'", '"'))
+    dev_id = find_dev_id_from_url(record[1], record[2])
+    return dev_id, tuple(record)
+
+
+def read_file(mod: str) -> tuple[int, dict[int, list[tuple]]]:
+    formatted_requests = dict()
+    count = 0
     with open(f"./events/{mod}.txt", "r") as file:
-        result = file.readlines()
-    formatted_requests = list()
-    for val in result:
-        sep_index1 = val.index(",")
-        sep_index2 = val.find(",", sep_index1 + 1)
-        record = [val[:sep_index1], val[sep_index1 + 1 : sep_index2], dict()]
-        if sep_index2 != -1:
-            record[2] = json.loads(val[sep_index2 + 1 :].rstrip("\n").replace("'", '"'))
-        formatted_requests.append(tuple(record))
-    return formatted_requests
+        for line in file:
+            count += 1
+            dev_id, req_params = format_inp_line(line)
+            if dev_id not in formatted_requests:
+                formatted_requests[dev_id] = list()
+            formatted_requests[dev_id].append(tuple(req_params))
+
+    return count, formatted_requests
 
 
-def create_batch_req(arr: list[dict], rate_limit=1000) -> list[list[dict]]:
-    cur_rate = 1
-    start_ind, end_ind = 0, 1
-    result = list()
-    while start_ind < len(arr):
-        result.append(arr[start_ind : min(end_ind, len(arr))])
-        if cur_rate < rate_limit:
-            cur_rate = min(cur_rate * 2, rate_limit)
+class RateLimiter:
+    def __init__(self, enable_rate_limit: bool, rate: int, total_req: int):
+        if enable_rate_limit:
+            if rate <= 0:
+                raise ValueError("Rate needs to be a positive value")
 
-        start_ind = end_ind
-        end_ind = start_ind + cur_rate
+            self.interval = 1.0 / rate
+            self._next_slot = Value("d", 0.0)
 
-    return result
+        self.enable_rate_limit = enable_rate_limit
+        self.total_req = total_req
+        self.req_count = Value("i", 0)
+
+    def acquire(self) -> None:
+        if self.enable_rate_limit:
+            with self._next_slot.get_lock():
+                now = monotonic()
+                slot = max(now, self._next_slot.value)
+                self._next_slot.value = slot + self.interval
+
+            delay = slot - now
+            if delay > 0:
+                sleep(delay)
+
+        self.print_progress()
+
+    def print_progress(self):
+        with self.req_count.get_lock():
+            self.req_count.value += 1
+            print(
+                f"\rSending requests: {self.req_count.value}/{self.total_req}", end=""
+            )
 
 
-def send_requests(
-    batch_requests: list[list[dict]],
-    requests_len: int,
-    enable_rate_limit: bool,
-    num_workers: int | None,
-):
-    # Sending 1000 rps was not feasible with a single process.
-    # Create mulitple threads to send requests, this will not
-    # maintain the order of events(HashKG will be inconsistent).
-    with ProcessPoolExecutor(max_workers=num_workers) as executor:
-        adapter = HTTPAdapter(pool_maxsize=1000, pool_block=True)
-        session = create_session()
+def send_requests(requests: list[tuple], ratelimiter: RateLimiter, start_barrier):
+    with create_session() as session:
+        adapter = HTTPAdapter(pool_maxsize=1, pool_block=True)
         session.mount("http://", adapter)
+        start_barrier.wait()
 
-        req_count = 0
-        for batch in batch_requests:
-            print(f"\rSending requests: {req_count}/{requests_len}", end="")
-            start = time()
-            for request in batch:
-                executor.submit(send_request, session, *request)
-                req_count += 1
-            end = time() - start
-            offset = 1 - end
-            if offset > 0 and enable_rate_limit:
-                sleep(offset)
-        print(f"\rSending requests: {req_count}/{requests_len}")
-
-        start = time()
-        while len(executor._pending_work_items) > 0:
-            print(f"Pending items: {len(executor._pending_work_items)}", end="\r")
-            sleep(1)
-
-        print(f"\nTime spent to send pending items: {time() - start} s")
-        session.close()
+        for method, url, body in requests:
+            ratelimiter.acquire()
+            session.request(method=method, url=url, json=body)
 
 
-def main(mod: str, rlim: int, enable_rate_limit: bool, num_workers: int | None):
-    requests = read_file(mod)
-    batch_req = create_batch_req(read_file(mod), int(rlim))
-    send_requests(batch_req, len(requests), enable_rate_limit, num_workers=num_workers)
+def main(mod: str, rlim: int, enable_rate_limit: bool):
+    tot_req, requests_by_dev = read_file(mod)
+    barrier = Barrier(len(requests_by_dev))
+    ratelimiter = RateLimiter(enable_rate_limit, rlim, tot_req)
+    req_processes: list = []
+
+    print("Creating workers")
+    for dev in requests_by_dev:
+        p = Process(
+            target=send_requests, args=(requests_by_dev[dev], ratelimiter, barrier)
+        )
+        p.start()
+        req_processes.append(p)
+
+    print("Waiting for workers to complete")
+    for p in req_processes:
+        p.join()
 
 
 if __name__ == "__main__":
@@ -92,16 +118,14 @@ if __name__ == "__main__":
     )
 
     parser.add_argument("requests_file")
-    parser.add_argument("-rlim")
-    parser.add_argument("-num_workers", default=1)
+    parser.add_argument("-rlim", type=int)
     args = parser.parse_args()
 
     mod = args.requests_file
-    num_workers = int(args.num_workers) if args.num_workers is not None else None
     enable_rate_limit = False
-    rate_limit = 1000
+    rate_limit = 0
     if args.rlim is not None:
         rate_limit = args.rlim
         enable_rate_limit = True
 
-    main(mod, rate_limit, enable_rate_limit, num_workers)
+    main(mod, rate_limit, enable_rate_limit)

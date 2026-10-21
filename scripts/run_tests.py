@@ -46,7 +46,7 @@ def do_exp(name, rate, approach, count=10):
         print(
             f"\n----------------Sending KG events {name}: Iteration {iteration}/{count}, rate: {rate} ----------------\n"
         )
-        send_requests_helper(name, rate, True, None)
+        send_requests_helper(name, rate, True)
 
         print(f"\n----------------Waiting for KG Builder to complete----------------\n")
         idle_count = 0
