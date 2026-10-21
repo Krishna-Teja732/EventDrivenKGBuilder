@@ -160,6 +160,7 @@ def plot_event_delay_stats(event_metrics: pd.DataFrame, topo, flow):
             f"{topo} using flow tuple {FLOW_TUPLE[flow]} at 1000 ev/s", y=0.09, size=22
         )
         g.figure.savefig(f"./plots/evtype_{topo}{FLOW_TUPLE[flow]}.svg")
+        plt.clf()
 
 
 def plot_cdf(evmet: pd.DataFrame, topo, flow):
@@ -194,6 +195,7 @@ def plot_cdf(evmet: pd.DataFrame, topo, flow):
             f"{topo} using flow tuple {FLOW_TUPLE[flow]} at 1000 ev/s", y=0.09, size=22
         )
         g.figure.savefig(f"./plots/cdf_{topo}{FLOW_TUPLE[flow]}.svg")
+        plt.clf()
 
 
 def init():
@@ -255,14 +257,15 @@ def plot_event_rate_per_second_stats(
         plot = sns.lineplot(data=hash_kg_metrics, palette=["b"])
         plot.set_xlabel("Time in seconds")
         plot.set_ylabel("Queued Events")
-        plot.set_ylim(0, 3700)
+        # TODO: Set limit later based on all metrics
+        # plot.set_ylim(0, 3700)
         handles1, labels1 = plot.get_legend_handles_labels()
         plot.get_legend().remove()
         second_ax = plot.axes.twinx()
         subplt = sns.lineplot(data=baseline_kg_metrics, ax=second_ax, palette=["r"])
         subplt.grid(False)
         subplt.set_ylabel("Event Throughput per second")
-        subplt.set_ylim(0, 3700)
+        # subplt.set_ylim(0, 3700)
         handles2, labels2 = subplt.get_legend_handles_labels()
         subplt.legend(handles1 + handles2, labels1 + labels2, loc="upper left")
         plot.get_figure().savefig(f"./plots/{prefix}_event_rate_per_second.svg")
