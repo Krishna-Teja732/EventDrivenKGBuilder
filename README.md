@@ -12,5 +12,11 @@
 ./gradlew clean bootJar && nice -n -20 java -jar ./build/libs/kgbuilder-0.0.1-SNAPSHOT.jar 
 ```
 
+- Run application with flight recorder
+TODO: refer jep 520 to trace and time application function calls. https://openjdk.org/jeps/520
+```sh
+./gradlew clean bootJar && nice -n -20 java -XX:StartFlightRecording:filename=./run/recording.jfr,dumponexit=true -jar ./build/libs/kgbuilder-0.0.1-SNAPSHOT.jar
+```
+
 ### Check Graph in neo4j
 - The graph database can be viewed through neo4j: http://localhost:7474/browser/ 
