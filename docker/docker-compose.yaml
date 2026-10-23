@@ -1,6 +1,6 @@
 services:
   graph-db:
-    image: neo4j:5-ubi10
+    image: neo4j:2026.10.0
     container_name: neo4j-graph-db
     restart: always
     volumes:
@@ -17,10 +17,24 @@ services:
     command: "neo4j"
     environment:
       - NEO4J_AUTH=neo4j/defaultGraphDB
+
+      # Plugins -> APOC
+      - NEO4J_PLUGINS=["apoc"]
       - NEO4J_apoc_export_file_enabled=true
       - NEO4J_apoc_import_file_enabled=true
       - NEO4J_apoc_import_file_use__neo4j__config=true
-      - NEO4J_PLUGINS=["apoc"]
+
+      # Resource allocation. Refer: https://neo4j.com/docs/operations-manual/current/configuration/configuration-settings
+      - NEO4J_server_memory_heap_initial__size=8GiB
+      - NEO4J_server_memory_heap_max__size=8GiB
+      - NEO4J_server_memory_pagecache_size=16GiB
+      - NEO4J_db_relationship__grouping__threshold=1
+      - NEO4J_server_memory_pagecache_async=true
+      - NEO4J_server_memory_pagecache_directio=true
+
+      # Disabling fleet manager
+      - NEO4J_dbms_fleet__manager_enabled=false
+      - NEO4J_server_fleet__discovery_enabled=false
     ports:
       - "7474:7474"
       - "7687:7687"
