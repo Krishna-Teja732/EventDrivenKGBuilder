@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.ListIterator;
 
+import org.springframework.core.retry.RetryTemplate;
+
 import in.ac.iith.kgbuilder.api.dto.flowrule.FlowRuleDTO;
 import in.ac.iith.kgbuilder.api.dto.flowrule.OFPAction;
 import in.ac.iith.kgbuilder.database.schema.nodes.MatchType;
@@ -13,6 +15,7 @@ import in.ac.iith.kgbuilder.database.schema.nodes.ActionType;
 import in.ac.iith.kgbuilder.database.schema.nodes.FlowAction;
 import in.ac.iith.kgbuilder.database.schema.nodes.FlowRule;
 import in.ac.iith.kgbuilder.database.schema.relations.HasActionType;
+import in.ac.iith.kgbuilder.utils.AsynchronousLogger;
 import in.ac.iith.kgbuilder.database.repository.ForwardingDeviceRepository;
 
 abstract class FlowRuleEvent extends Event {
@@ -26,9 +29,12 @@ abstract class FlowRuleEvent extends Event {
 	public FlowRuleEvent(String forwardingDeviceID,
 			int priority,
 			FlowRuleDTO flowRuleDTO,
-			ForwardingDeviceRepository deviceRepository) {
+			ForwardingDeviceRepository deviceRepository,
+			RetryTemplate retryTemplate,
+			AsynchronousLogger metricsLogger,
+			AsynchronousLogger infoLogger) {
 
-		super(deviceRepository);
+		super(deviceRepository, retryTemplate, metricsLogger, infoLogger);
 		this.forwardingDeviceID = forwardingDeviceID;
 		this.priority = priority;
 		this.flowRuleDTO = flowRuleDTO;
