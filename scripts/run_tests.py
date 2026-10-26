@@ -35,6 +35,9 @@ def do_exp(name, rate, approach, count=10):
         kgbuilder_proc = psutil.Process(
             Popen(
                 [
+                    "nice",
+                    "-n",
+                    "-20",
                     "java",
                     "-jar",
                     KGBUILDER_PATH,

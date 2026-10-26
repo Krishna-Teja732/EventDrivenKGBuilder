@@ -1,5 +1,6 @@
 package in.ac.iith.kgbuilder.updatehandler.events;
 
+import org.apache.commons.codec.digest.DigestUtils;
 import org.springframework.core.retry.RetryTemplate;
 
 import in.ac.iith.kgbuilder.api.dto.link.LinkDTO;
@@ -17,6 +18,12 @@ public class DeleteLinkEvent extends Event {
 			AsynchronousLogger infoLogger) {
 		super(deviceRepository, retryTemplate, metricsLogger, infoLogger);
 		this.linkDTO = linkDTO;
+	}
+
+	@Override
+	public String computeHashID() {
+		return DigestUtils.sha256Hex(linkDTO.src_port().forwardingDeviceID() + ":"
+				+ linkDTO.dst_port().forwardingDeviceID());
 	}
 
 	@Override

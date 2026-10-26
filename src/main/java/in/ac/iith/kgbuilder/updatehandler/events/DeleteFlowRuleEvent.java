@@ -22,7 +22,6 @@ public class DeleteFlowRuleEvent extends FlowRuleEvent {
 
 	@Override
 	public void doWork() {
-		FlowRule flowRule = this.mapToFlowRule();
 		deviceRepository.deleteFlowRuleWithFlowID(forwardingDeviceID,
 				priority,
 				flowRule.getNodeID());

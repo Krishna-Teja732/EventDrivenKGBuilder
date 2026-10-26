@@ -19,6 +19,11 @@ public class DeleteForwardingDeviceEvent extends Event {
 	}
 
 	@Override
+	public String computeHashID() {
+		return forwardingDeviceID;
+	}
+
+	@Override
 	public void doWork() {
 		deviceRepository.deleteForwardingDevice(forwardingDeviceID);
 	}

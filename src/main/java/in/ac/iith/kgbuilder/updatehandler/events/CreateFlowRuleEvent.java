@@ -27,7 +27,6 @@ public class CreateFlowRuleEvent extends FlowRuleEvent {
 
 	@Override
 	public void doWork() {
-		FlowRule flowRule = this.mapToFlowRule();
 		FlowMatch flowMatch = flowRule.getFlowMatch();
 		FlowAction flowAction = flowRule.getFlowAction();
 
