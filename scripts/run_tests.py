@@ -37,7 +37,7 @@ def do_exp(name, rate, approach, count=10):
                 [
                     "nice",
                     "-n",
-                    "-20",
+                    "-19",
                     "java",
                     "-jar",
                     KGBUILDER_PATH,

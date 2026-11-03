@@ -9,13 +9,13 @@
 - The application uses Neo4j database. Make sure a database is up and running. The neo4j database config is present in the application.properties file 
 - Run application 
 ```sh
-./gradlew clean bootJar && nice -n -20 java -jar ./build/libs/kgbuilder-0.0.1-SNAPSHOT.jar 
+./gradlew clean bootJar && nice -n -19 java -jar ./build/libs/kgbuilder-0.0.1-SNAPSHOT.jar 
 ```
 
 - Run application with flight recorder
 TODO: refer jep 520 to trace and time application function calls. https://openjdk.org/jeps/520
 ```sh
-./gradlew clean bootJar && nice -n -20 java -XX:StartFlightRecording:filename=./run/recording.jfr,dumponexit=true -jar ./build/libs/kgbuilder-0.0.1-SNAPSHOT.jar
+./gradlew clean bootJar && nice -n -19 java -XX:StartFlightRecording:filename=./run/recording.jfr,dumponexit=true -jar ./build/libs/kgbuilder-0.0.1-SNAPSHOT.jar
 ```
 
 ### Check Graph in neo4j
