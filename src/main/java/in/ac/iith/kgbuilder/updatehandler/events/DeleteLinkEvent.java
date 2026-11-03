@@ -22,7 +22,9 @@ public class DeleteLinkEvent extends Event {
 
 	@Override
 	public String computeHashID() {
-		return DigestUtils.sha256Hex(linkDTO.src_port().forwardingDeviceID() + ":"
+		return DigestUtils.sha256Hex(linkDTO.src_port().port_no() + ":"
+				+ linkDTO.src_port().forwardingDeviceID() + ":"
+				+ linkDTO.dst_port().port_no() + ":"
 				+ linkDTO.dst_port().forwardingDeviceID());
 	}
 
