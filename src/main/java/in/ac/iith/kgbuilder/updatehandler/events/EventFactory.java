@@ -31,8 +31,7 @@ public class EventFactory {
 			@Autowired ForwardingDeviceRepository deviceRepository,
 			@Autowired @Qualifier("eventRetryTemplate") RetryTemplate retryTemplate,
 			@Value("${event.debug:false}") boolean debugEnabled,
-			@Value("${event.debug.output.dir}") String outputDir) throws IOException {
-
+			@Value("${event.debug.output.dir:run/debug}") String outputDir) throws IOException {
 		this.deviceRepository = deviceRepository;
 
 		this.retryTemplate = retryTemplate;

@@ -1,6 +1,6 @@
 package in.ac.iith.kgbuilder.updatehandler;
 
-import java.time.Duration;
+import java.util.concurrent.Semaphore;
 
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.LogManager;
@@ -13,12 +13,12 @@ public class EventPipeline {
 
 	private final Logger logger = LogManager.getLogger(this.getClass());
 
-	private final SpscVarHandleArrayQueue<Event> eventQueue;
+	private final EventQueue eventQueue;
 
 	private final EventExecutionThread eventExecutionThread;
 
-	public EventPipeline() {
-		this.eventQueue = new SpscVarHandleArrayQueue<>(4096);
+	public EventPipeline(int maxQueueSize) {
+		this.eventQueue = new EventQueue(maxQueueSize);
 		this.eventExecutionThread = new EventExecutionThread();
 		this.eventExecutionThread.start();
 	}
@@ -38,15 +38,11 @@ public class EventPipeline {
 		@Override
 		public void run() {
 			while (!isInterrupted()) {
-				Event event = eventQueue.poll();
-
-				if (event == null) {
-					try {
-						Thread.sleep(Duration.ofMillis(1));
-					} catch (InterruptedException e) {
-						break;
-					}
-					continue;
+				Event event;
+				try {
+					event = eventQueue.poll();
+				} catch (InterruptedException e) {
+					break;
 				}
 
 				try {
@@ -61,4 +57,34 @@ public class EventPipeline {
 
 	}
 
+	private class EventQueue {
+		private final SpscVarHandleArrayQueue<Event> evQueue;
+
+		private final Semaphore evCount;
+
+		public EventQueue(int maxQueueSize) {
+			this.evQueue = new SpscVarHandleArrayQueue<>(maxQueueSize);
+			this.evCount = new Semaphore(0);
+		}
+
+		public boolean add(Event ev) {
+			boolean added;
+			try {
+				added = this.evQueue.add(ev);
+			} catch (IllegalStateException e) {
+				return false;
+			}
+
+			if (added) {
+				this.evCount.release();
+			}
+
+			return added;
+		}
+
+		public Event poll() throws InterruptedException {
+			this.evCount.acquire();
+			return this.evQueue.poll();
+		}
+	}
 }

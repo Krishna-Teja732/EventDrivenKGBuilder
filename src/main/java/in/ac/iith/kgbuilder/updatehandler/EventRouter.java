@@ -4,6 +4,7 @@ import java.util.NoSuchElementException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import in.ac.iith.kgbuilder.updatehandler.events.Event;
@@ -13,12 +14,15 @@ public class EventRouter {
 
 	private final ConcurrentMap<String, EventPipeline> handlerByID;
 
-	public EventRouter() {
+	private final int maxQueueSize;
+
+	public EventRouter(@Value("${event.queue.maxsize}") int maxQueueSize) {
+		this.maxQueueSize = maxQueueSize;
 		handlerByID = new ConcurrentHashMap<>();
 	}
 
 	public void createEventPipeline(String handlerID) {
-		handlerByID.putIfAbsent(handlerID, new EventPipeline());
+		handlerByID.putIfAbsent(handlerID, new EventPipeline(maxQueueSize));
 	}
 
 	public boolean pushEvent(Event event, String handlerID) {

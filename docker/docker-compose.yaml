@@ -13,7 +13,7 @@ services:
       rtprio:
         hard: 98
         soft: 98
-    entrypoint: "nice -n -20 tini -g -- /startup/docker-entrypoint.sh"
+    entrypoint: "nice -n -19 tini -g -- /startup/docker-entrypoint.sh"
     command: "neo4j"
     environment:
       - NEO4J_AUTH=neo4j/defaultGraphDB
@@ -25,12 +25,14 @@ services:
       - NEO4J_apoc_import_file_use__neo4j__config=true
 
       # Resource allocation. Refer: https://neo4j.com/docs/operations-manual/current/configuration/configuration-settings
-      - NEO4J_server_memory_heap_initial__size=8GiB
-      - NEO4J_server_memory_heap_max__size=8GiB
-      - NEO4J_server_memory_pagecache_size=16GiB
+      - NEO4J_server_memory_heap_initial__size=16GiB
+      - NEO4J_server_memory_heap_max__size=16GiB
+      - NEO4J_server_memory_pagecache_size=32GiB
       - NEO4J_db_relationship__grouping__threshold=1
       - NEO4J_server_memory_pagecache_async=true
       - NEO4J_server_memory_pagecache_directio=true
+      - NEO4J_server_bolt_thread__pool__max__size=2000
+      - NEO4J_db_transaction_concurrent_maximum=2000
 
       # Disabling fleet manager
       - NEO4J_dbms_fleet__manager_enabled=false

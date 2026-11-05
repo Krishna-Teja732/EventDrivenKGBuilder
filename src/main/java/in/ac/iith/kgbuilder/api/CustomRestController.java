@@ -1,5 +1,7 @@
 package in.ac.iith.kgbuilder.api;
 
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
 import org.springframework.http.ResponseEntity;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,6 +27,8 @@ public class CustomRestController {
 
 	@Autowired
 	private EventFactory eventFactory;
+
+	private Logger logger = LogManager.getLogger(CustomRestController.class);
 
 	@PostMapping("/{forwardingDeviceID}")
 	private ResponseEntity createForwardingDevice(@PathVariable String forwardingDeviceID) {
@@ -75,6 +79,7 @@ public class CustomRestController {
 
 	private ResponseEntity pushEventHelper(Event event, String forwardingDeviceID) {
 		if (!eventRouter.pushEvent(event, forwardingDeviceID)) {
+			this.logger.warn("Event queues are full, events are dropped");
 			// Too many requests, throttle sender
 			return ResponseEntity.status(429).build();
 		}
