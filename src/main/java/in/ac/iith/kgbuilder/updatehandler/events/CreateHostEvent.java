@@ -1,5 +1,6 @@
 package in.ac.iith.kgbuilder.updatehandler.events;
 
+import org.apache.commons.codec.digest.DigestUtils;
 import org.springframework.core.retry.RetryTemplate;
 
 import in.ac.iith.kgbuilder.api.dto.link.HostDTO;
@@ -17,6 +18,11 @@ public class CreateHostEvent extends Event {
 			AsynchronousLogger infoLogger) {
 		super(deviceRepository, retryTemplate, metricsLogger, infoLogger);
 		this.hostDTO = hostDTO;
+	}
+
+	@Override
+	public String computeHashID() {
+		return DigestUtils.sha256Hex(hostDTO.port().forwardingDeviceID() + ":" + hostDTO.mac_address());
 	}
 
 	@Override

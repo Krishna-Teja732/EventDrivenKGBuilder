@@ -1,7 +1,7 @@
 import json
 import argparse
 from time import monotonic, sleep
-from multiprocessing import Process, Barrier, Value
+from multiprocessing import Lock, Process, Barrier, RawValue
 from requests import session as create_session
 from requests.adapters import HTTPAdapter
 
@@ -49,35 +49,34 @@ def read_file(mod: str) -> tuple[int, dict[int, list[tuple]]]:
 
 class RateLimiter:
     def __init__(self, enable_rate_limit: bool, rate: int, total_req: int):
-        if enable_rate_limit:
-            if rate <= 0:
-                raise ValueError("Rate needs to be a positive value")
+        if rate <= 0 and enable_rate_limit:
+            raise ValueError("Rate needs to be a positive value")
 
-            self.interval = 1.0 / rate
-            self._next_slot = Value("d", 0.0)
-
+        self.interval = 1.0 / rate if enable_rate_limit else 0
         self.enable_rate_limit = enable_rate_limit
         self.total_req = total_req
-        self.req_count = Value("i", 0)
+
+        self.lock = Lock()
+        self._next_slot = RawValue("d", 0.0)
+        self.req_count = RawValue("i", 0)
 
     def acquire(self) -> None:
-        if self.enable_rate_limit:
-            with self._next_slot.get_lock():
-                now = monotonic()
-                slot = max(now, self._next_slot.value)
-                self._next_slot.value = slot + self.interval
+        with self.lock:
+            self.req_count.value += 1
+            count = self.req_count.value
+            now = monotonic()
+            slot = max(now, self._next_slot.value)
+            self._next_slot.value = slot + self.interval
 
+        if self.enable_rate_limit:
             delay = slot - now
             if delay > 0:
                 sleep(delay)
 
-        self.print_progress()
-
-    def print_progress(self):
-        with self.req_count.get_lock():
-            self.req_count.value += 1
+        if count % 1000 == 0 or count == self.total_req:
             print(
-                f"\rSending requests: {self.req_count.value}/{self.total_req}", end=""
+                f"\rSending requests: {count}/{self.total_req}",
+                end="",
             )
 
 

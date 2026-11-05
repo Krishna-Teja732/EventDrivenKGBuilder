@@ -3,7 +3,7 @@
 ### 1. send\_requests.py
 - Usage
 ```
-nice -n -20 python ./send_requests.py [-h] [-rlim RLIM] requests_file 
+nice -n -20 $(which python) ./send_requests.py [-h] [-rlim RLIM] requests_file 
 ```
 - Send events at given event rate to the KG builder 
 - For each device a new process and a connection is created to send the requests
@@ -15,7 +15,7 @@ nice -n -20 python ./send_requests.py [-h] [-rlim RLIM] requests_file
 ### 2. run\_tests.py
 - Usage
 ```sh
-nice -n -20 python ./run_tests.py
+nice -n -20 $(which python) ./run_tests.py
 ```
 - Send events for all topologies and for all flow tulpes
 - The metrics generated will be stored in csv files of the format "[<metrics-file>]_[<topolgy>][<flow_tuple>]_[<event-rate>].csv"

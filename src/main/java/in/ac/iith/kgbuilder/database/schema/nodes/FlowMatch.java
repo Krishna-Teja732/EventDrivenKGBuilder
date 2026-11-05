@@ -1,5 +1,6 @@
 package in.ac.iith.kgbuilder.database.schema.nodes;
 
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Objects;
 
@@ -26,9 +27,8 @@ public class FlowMatch {
 	private String buildNodeID(HashSet<MatchType> matchTypes) {
 		StringBuilder builder = new StringBuilder();
 
-		for (MatchType matchType : matchTypes) {
-			builder.append(matchType.getNodeID() + ":");
-		}
+		matchTypes.stream().sorted(Comparator.comparing(MatchType::getNodeID))
+				.forEach((matchType) -> builder.append(matchType).append(":"));
 
 		return DigestUtils.sha256Hex(builder.toString());
 	}

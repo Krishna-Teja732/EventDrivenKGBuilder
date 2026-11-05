@@ -26,6 +26,8 @@ abstract class FlowRuleEvent extends Event {
 
 	protected String forwardingDeviceID;
 
+	protected FlowRule flowRule;
+
 	public FlowRuleEvent(String forwardingDeviceID,
 			int priority,
 			FlowRuleDTO flowRuleDTO,
@@ -40,7 +42,8 @@ abstract class FlowRuleEvent extends Event {
 		this.flowRuleDTO = flowRuleDTO;
 	}
 
-	public FlowRule mapToFlowRule() {
+	@Override
+	public String computeHashID() {
 		HashSet<MatchType> matchTypes = new HashSet<>();
 		for (String matchFieldString : flowRuleDTO.oxm_fields().keySet()) {
 			MatchType matchType = new MatchType(matchFieldString,
@@ -63,8 +66,8 @@ abstract class FlowRuleEvent extends Event {
 		}
 		FlowMatch flowMatch = new FlowMatch(matchTypes);
 		FlowAction flowAction = new FlowAction(hasActionTypes);
-		FlowRule flowRule = new FlowRule(flowMatch, flowAction);
 
-		return flowRule;
+		this.flowRule = new FlowRule(flowMatch, flowAction);
+		return flowRule.getNodeID();
 	}
 }

@@ -40,6 +40,8 @@ public abstract class Event implements Retryable<Void> {
 		this.setEventQueued();
 	}
 
+	public abstract String computeHashID();
+
 	protected abstract void doWork() throws TransientException;
 
 	public Void execute() throws TransientException {
@@ -97,6 +99,13 @@ public abstract class Event implements Retryable<Void> {
 				getEventID(), getClass().getSimpleName(),
 				"Failed"));
 		metricsLogger.write(getExecutionTimeSummary());
+	}
+
+	public void setEventSkipped() {
+		// TODO: Add info to show event was skipped, instead of
+		// starting and stopping execution timer
+		setEventExecutionStart();
+		setEventComplete();
 	}
 
 	private String getExecutionTimeSummary() {

@@ -19,6 +19,11 @@ public class CreateForwardingDeviceEvent extends Event {
 	}
 
 	@Override
+	public String computeHashID() {
+		return forwardingDeviceID;
+	}
+
+	@Override
 	public void doWork() {
 		if (!deviceRepository.existsById(forwardingDeviceID)) {
 			deviceRepository.createForwardingDevice(forwardingDeviceID);
