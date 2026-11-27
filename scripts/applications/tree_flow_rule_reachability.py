@@ -70,14 +70,15 @@ def flow_rule_reachability_helper(
         )
         get_next_switch = """
             match (fe)-[:HasFlowMatch]->(m)
-            match (m)-[:HasMatchType]->(mt_dst:MatchType {matchField: 'eth_dst', matchValue: $dest_mac})
-            optional match (m)-[:HasMatchType]->(mt_src:MatchType {matchField: 'eth_src', matchValue: $src_mac})
-            optional match (m)-[:HasMatchType]->(mt_port:MatchType {matchField: 'in_port', matchValue: toString($access_switch_port)})
-            where (mt_dst is not null) and (mt_src IS NOT NULL XOR mt_port is NOT NULL)
-            match (fe)-[:HasFlowAction]->()-[:HasActionType]->(out:ActionType {actionType: 'OUTPUT'})
-            match (s:ForwardingDevice {nodeID: $dpid})-[:HasFlowRule]->(fe)
+            match (m)-[:HasMatchType]->(mt_dst:MatchType {matchField:'eth_dst', matchValue:$dest_mac})
+            optional match (m)-[:HasMatchType]->(mt_src:MatchType {matchField:'eth_src', matchValue:$src_mac})
+            optional match (m)-[:HasMatchType]->(mt_port:MatchType {matchField:'in_port', matchValue:toString($access_switch_port)})
+            with fe, m, mt_dst, mt_src, mt_port
+            where mt_src is not null or mt_port is not null
+            match (fe)-[:HasFlowAction]->()-[:HasActionType]->(out:ActionType {actionType:'OUTPUT'})
+            match (s:ForwardingDevice {nodeID:$dpid})-[:HasFlowRule]->(fe)
             optional match (s)-[slink:ConnectedTo {srcPort: toInteger(out.actionAttribute)}]->(s1:ForwardingDevice)
-            optional match (s)-[:ConnectedTo {srcPort: toInteger(out.actionAttribute)}]->(h2:Host {nodeID: $dest_mac})
+            optional match (s)-[:ConnectedTo {srcPort: toInteger(out.actionAttribute)}]->(h2:Host {nodeID:$dest_mac})
             return s1, h2, fe.nodeID as flow_rule_id, slink.dstPort as access_switch_port
         """
         res = tx.run(
