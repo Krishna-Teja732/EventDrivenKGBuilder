@@ -40,7 +40,7 @@ def get_data(files: list[str], trim_percent: float):
     return pd.DataFrame(data, columns=files)
 
 
-def get_data_temp(files: list[str], trim_percent: float, labels: list[str]):
+def get_data_temp(files: list[str], trim_percent: float, labelmap: dict[str, str]):
     counts = []
     max_len = 0
     for file in files:
@@ -59,10 +59,10 @@ def get_data_temp(files: list[str], trim_percent: float, labels: list[str]):
     degree = []
     p_degree = []
     exp_name = []
-    for ind, (count, label) in enumerate(zip(counts, labels)):
+    for ind, (count, label) in enumerate(zip(counts, list(labelmap.keys()))):
         degree.extend(np.arange(0, len(count)))
         p_degree.extend(count)
-        exp_name.extend([label] * len(count))
+        exp_name.extend([labelmap[label]] * len(count))
 
     data = np.hstack(
         (
@@ -86,14 +86,18 @@ def plot(data, prefix):
     plot.set_xscale("log")
     plot.set_yscale("log")
     plt.tight_layout()
-    plot.get_figure().savefig(f"./plot/{prefix}_degree-dist.png")
+    plot.get_figure().savefig(f"./plot/{prefix}_degree-dist.jpeg")
 
 
 if __name__ == "__main__":
     prefix = "ktree10"
     trim_percent = 0
     files = [f"{prefix}ecmp", f"{prefix}ecmpv1", f"{prefix}ecmpv2"]
-    types = ["(eth_dst)", "(in_port, eth_dst)", "(eth_src, eth_dst)"]
+    types = {
+        "(eth_dst)": "Type 1",
+        "(in_port, eth_dst)": "Type 2",
+        "(eth_src, eth_dst)": "Type 3",
+    }
 
     data = get_data_temp(files, trim_percent, types)
     print(data)
@@ -104,7 +108,6 @@ if __name__ == "__main__":
     prefix = "ktree12"
     trim_percent = 0
     files = [f"{prefix}ecmp", f"{prefix}ecmpv1", f"{prefix}ecmpv2"]
-    types = ["(eth_dst)", "(in_port, eth_dst)", "(eth_src, eth_dst)"]
 
     data = get_data_temp(files, trim_percent, types)
     print(data)
