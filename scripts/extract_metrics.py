@@ -10,7 +10,7 @@ def init_arg_parse() -> argparse.ArgumentParser:
         prog="Extract Event Processing Time, Queuing delay and Execution Time for raw data",
         description="Extract event metrics for different event rates for raw data and write it to csv file",
     )
-    parser.add_argument("approach", choices=["id", "no_id"])
+    parser.add_argument("approach", choices=["id_with_skip", "id", "no_id"])
     parser.add_argument("output_file")
     parser.add_argument("-metrics_dir", default="metrics")
     parser.add_argument("-min_ev_rate", default=300)
@@ -79,7 +79,7 @@ if __name__ == "__main__":
     iteration = 0
     for topo in TOPOLOGY:
         for flow in FLOW_TUPLE.keys():
-            for rate in range(min_rate, max_rate + 1, step):
+            for rate in [500, 1000, 2000, 4000, 6000, 8000]:
                 exp = f"{topo}{flow}"
                 print(f"Progress {iteration / max_iters * 100:0.2f}%", end="\r")
                 event_metrics = pd.read_csv(

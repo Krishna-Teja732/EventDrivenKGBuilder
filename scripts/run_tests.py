@@ -84,7 +84,7 @@ def init_arg_parse() -> argparse.ArgumentParser:
     parser.add_argument("-max_ev_rate", default=1000)
     parser.add_argument("-step_ev_rate", default=100)
     parser.add_argument("-iterations", default=10)
-    parser.add_argument("approach", choices=["id", "no_id"])
+    parser.add_argument("approach", choices=["id_with_skip", "id", "no_id"])
     return parser
 
 

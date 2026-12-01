@@ -38,12 +38,13 @@ if __name__ == "__main__":
                     height=4.5,
                 )
                 g.map_dataframe(
-                    sns.barplot,
-                    x="Statistic",
+                    sns.lineplot,
+                    x="Input Rate(events per sec)",
                     y="StatisticValue",
                     hue="Approach",
-                    palette=sns.color_palette("deep", 2),
-                ).set(yscale="log", ylabel="Time(s)", xlabel=None)
+                    style="Statistic",
+                    palette=sns.color_palette("deep", 3),
+                ).set(yscale="log", ylabel="Time(s)", xlabel="Events/sec")
                 g.fig.subplots_adjust(bottom=0.3)
                 g.add_legend()
                 sns.move_legend(
@@ -51,7 +52,7 @@ if __name__ == "__main__":
                     loc="lower center",
                     title=None,
                     frameon=False,
-                    ncol=7,
+                    ncol=8,
                     bbox_to_anchor=(0.45, 0.1),
                 )
                 g.fig.suptitle(f"{topo} using flow tuple {flow}", y=0.09, size=16)

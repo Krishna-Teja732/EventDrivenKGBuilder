@@ -17,4 +17,4 @@ METRICS = [
 ]
 
 
-APPROACH = {"id": "HashKG", "no_id": "Baseline"}
+APPROACH = {"id_with_skip": "HashKG", "id": "HashKG*", "no_id": "Baseline"}
